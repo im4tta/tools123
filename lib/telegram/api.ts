@@ -21,6 +21,8 @@ export interface OutMessage {
   keyboard?: Keyboard;
   /** Ask the reader to type an answer; the placeholder shows in their input box. */
   forceReply?: string;
+  /** Show Telegram's "share location" button with this label (private chats, phones). */
+  requestLocation?: string;
 }
 
 function token(): string {
@@ -42,6 +44,9 @@ export async function callTelegram<T = unknown>(method: string, body: Record<str
 }
 
 function markup(msg: OutMessage) {
+  if (msg.requestLocation) {
+    return { keyboard: [[{ text: msg.requestLocation, request_location: true }]], resize_keyboard: true, one_time_keyboard: true, input_field_placeholder: "📍" };
+  }
   if (msg.forceReply) return { force_reply: true, input_field_placeholder: msg.forceReply.slice(0, 64) };
   return msg.keyboard ? { inline_keyboard: msg.keyboard } : undefined;
 }

@@ -11,9 +11,10 @@ import { convertModernBanking, convertTraditional, toKhmerNumerals } from "@/lib
 import { formatKhmerLunarDate, formatKhmerSolarDate } from "@/lib/khmer-date";
 import { BASE_URL, toolUrl } from "@/lib/site";
 import { toolHref } from "@/lib/toolRoutes";
-import { RULE, cambodiaDay, escapeHtml as h, findTools, parseCommand, parseWholeNumber, quote, recentTools, table } from "@/lib/telegram/core";
+import { RULE, cambodiaDay, escapeHtml as h, findTools, looksLikeSum, parseCommand, parseWholeNumber, quote, recentTools, table } from "@/lib/telegram/core";
 import { gridToPng } from "@/lib/telegram/png";
 import { asUrlButtons, type InlineButton, type Keyboard, type OutMessage } from "@/lib/telegram/api";
+import { answerExtraPrompt, calcView, cashView, extraButton, extraPrompt, fxView, holidaysView, locationAsk, moreToolsView, passwordView, timeView, unitGroupsView } from "@/lib/telegram/extra";
 
 const PAGE = 8;
 const GROUP_INDEX = new Map(HUB_GROUPS.map((g, i) => [g, i]));
@@ -74,7 +75,8 @@ export function menuView(): OutMessage {
       [{ text: "📖 Glossary term", callback_data: "a:term" }, { text: "💡 Word of the day", callback_data: "wod" }],
       [{ text: "🔢 Number → words", callback_data: "a:num" }, { text: "📅 Khmer date", callback_data: "date:today" }],
       [{ text: "🔳 QR code", callback_data: "a:qr" }, { text: "🆕 New tools", callback_data: "new" }],
-      [{ text: "⭐ Tool of the day", callback_data: "tod" }, SITE_BUTTON],
+      [{ text: "⭐ Tool of the day", callback_data: "tod" }, { text: "🧰 More tools", callback_data: "m2" }],
+      [SITE_BUTTON],
     ],
   };
 }
@@ -92,6 +94,7 @@ export function helpView(): OutMessage {
       "<b>Share anywhere</b> · <b>ចែករំលែក</b>",
       quote("In any chat, type <code>@</code>bot name + a word.\nវាយ <code>@</code>ឈ្មោះបូត ហើយពាក្យ ក្នុងការជជែកណាមួយ។"),
       "<b>Commands</b>: /menu /find /term /num /date /qr /new /today",
+      "<b>More</b>: /more /fx /cash /holidays /time /calc /units /password /location",
       MORE_IN_APP,
       "",
       "<i>Glossary answers come from ministry glossaries and are not official translations. Nothing you send is stored.</i>",
@@ -304,10 +307,20 @@ export async function qrPng(text: string): Promise<Buffer> {
 
 export type BotReply = { kind: "message"; message: OutMessage } | { kind: "qr"; text: string };
 
+/** Cambodia's current hour and minute (UTC+7). */
+function cambodiaClock(now = new Date()): [number, number] {
+  const t = new Date(now.getTime() + 7 * 3_600_000);
+  return [t.getUTCHours(), t.getUTCMinutes()];
+}
+
 /** What to answer to a typed message (a command, a reply to a question, or free text). */
-export function replyToText(text: string, replyToText: string | undefined, isPrivate: boolean): BotReply | null {
+export async function replyToText(text: string, replyToText: string | undefined, isPrivate: boolean): Promise<BotReply | null> {
   const asked = promptKindOf(replyToText);
   if (asked) return routeKind(asked, text);
+  if (replyToText) {
+    const extra = await answerExtraPrompt(replyToText, text);
+    if (extra) return msg(extra);
+  }
   const { command, args } = parseCommand(text);
   switch (command) {
     case "start":
@@ -331,6 +344,31 @@ export function replyToText(text: string, replyToText: string | undefined, isPri
       const g = wordOfTheDay();
       return msg(g ? termView(g) : toolOfTheDayView());
     }
+    case "more":
+    case "tools":
+      return msg(moreToolsView());
+    case "fx":
+    case "rate":
+    case "rates":
+      return msg(await fxView());
+    case "cash":
+      return args ? msg(cashView(args, "khr")) : msg(extraPrompt("cash"));
+    case "holidays":
+    case "holiday":
+      return msg(holidaysView(0, cambodiaIsoDate()));
+    case "time":
+      return msg(timeView(...cambodiaClock()));
+    case "calc":
+      return args ? msg(calcView(args)) : msg(extraPrompt("calc"));
+    case "units":
+    case "convert":
+      return msg(unitGroupsView());
+    case "password":
+    case "pw":
+      return msg(passwordView(16, "s"));
+    case "location":
+    case "pluscode":
+      return msg(locationAsk());
     case null:
       break;
     default:
@@ -340,6 +378,7 @@ export function replyToText(text: string, replyToText: string | undefined, isPri
   if (!isPrivate) return null;
   const digits = parseWholeNumber(text);
   if (digits) return msg(numberView(digits));
+  if (looksLikeSum(text)) return msg(calcView(text));
   return msg(smartView(text));
 }
 
@@ -364,7 +403,9 @@ export function smartView(text: string): OutMessage {
 const msg = (message: OutMessage): BotReply => ({ kind: "message", message });
 
 /** What a button press shows (edited into the same message). */
-export function replyToButton(data: string): BotReply | null {
+export async function replyToButton(data: string): Promise<BotReply | null> {
+  const extra = await extraButton(data, cambodiaIsoDate(), ...cambodiaClock());
+  if (extra) return msg(extra);
   if (data === "m") return msg(menuView());
   if (data === "help") return msg(helpView());
   if (data === "cats") return msg(categoriesView());
