@@ -3,13 +3,20 @@
 import { timingSafeEqual } from "node:crypto";
 import { answerCallback, asUrlButtons, callTelegram, editMessage, sendMessage, sendPhoto, type Keyboard } from "@/lib/telegram/api";
 import { inlineResults, qrPng, replyToButton, replyToText, type BotReply } from "@/lib/telegram/bot";
+import { plusCodeView } from "@/lib/telegram/extra";
 import { escapeHtml } from "@/lib/telegram/core";
 import { toolUrl } from "@/lib/site";
 
 export const runtime = "nodejs";
 
 interface Update {
-  message?: { message_id: number; text?: string; chat: { id: number; type: string }; reply_to_message?: { text?: string; from?: { is_bot?: boolean } } };
+  message?: {
+    message_id: number;
+    text?: string;
+    location?: { latitude: number; longitude: number };
+    chat: { id: number; type: string };
+    reply_to_message?: { text?: string; from?: { is_bot?: boolean } };
+  };
   callback_query?: { id: string; data?: string; message?: { message_id: number; chat: { id: number; type: string } } };
   inline_query?: { id: string; query: string };
 }
@@ -38,8 +45,8 @@ async function deliver(chatId: number, reply: BotReply, isPrivate: boolean, edit
     return;
   }
   const message = reply.message.keyboard ? { ...reply.message, keyboard: keys(reply.message.keyboard) } : reply.message;
-  // A question (force reply) can't be edited into an existing message, so it is always sent new.
-  if (editId && !message.forceReply) await editMessage(chatId, editId, message);
+  // A question (force reply or location request) can't be edited into an existing message, so it is always sent new.
+  if (editId && !message.forceReply && !message.requestLocation) await editMessage(chatId, editId, message);
   else await sendMessage(chatId, message);
 }
 
@@ -50,12 +57,16 @@ export async function POST(request: Request) {
     if (update?.message?.text) {
       const m = update.message;
       const replyTo = m.reply_to_message?.from?.is_bot ? m.reply_to_message.text : undefined;
-      const reply = replyToText(m.text as string, replyTo, m.chat.type === "private");
+      const reply = await replyToText(m.text as string, replyTo, m.chat.type === "private");
       if (reply) await deliver(m.chat.id, reply, m.chat.type === "private");
+    } else if (update?.message?.location && update.message.chat.type === "private") {
+      // A shared location: answer with its Plus Code. The coordinates are used for this reply only.
+      const { latitude, longitude } = update.message.location;
+      await deliver(update.message.chat.id, { kind: "message", message: plusCodeView(latitude, longitude) }, true);
     } else if (update?.callback_query) {
       const q = update.callback_query;
       await answerCallback(q.id);
-      const reply = q.data ? replyToButton(q.data) : null;
+      const reply = q.data ? await replyToButton(q.data) : null;
       if (reply && q.message) await deliver(q.message.chat.id, reply, q.message.chat.type === "private", q.message.message_id);
     } else if (update?.inline_query) {
       await callTelegram("answerInlineQuery", { inline_query_id: update.inline_query.id, results: inlineResults(update.inline_query.query), cache_time: 300 });

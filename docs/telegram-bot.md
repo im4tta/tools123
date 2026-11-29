@@ -11,6 +11,8 @@ The bot runs inside this Next.js app on Vercel. It needs no separate server and 
 
 - **Menu with buttons:** Find a tool, Browse by category, Glossary term, Word of the day, Number → Khmer words, Khmer date, QR code, New tools and Tool of the day.
 - **Typing anything:** a number gives its Khmer words, a known term gives its glossary entry, and anything else lists matching tools as buttons. In groups, the bot answers only commands.
+- **🧰 More tools menu (`/more`):** official MEF exchange rates with USD ⇄ KHR conversion (`/fx`), riel or dollar notes for an amount (`/cash`), upcoming public holidays (`/holidays`), the time in Khmer (`/time`), a calculator (`/calc`, or just type a sum), a unit converter (`/units`), a password generator (`/password`), a Plus Code from a shared location (`/location`), and dice, coin and random number.
+- **Mini App:** tool buttons open the full site inside Telegram, and an "Open app" button sits beside the message box.
 - **Inline mode:** typing `@BotName watershed` in any chat shares a term or tool card.
 - **Channel:** a daily post with the word of the day, the tool of the day and any tools added since yesterday.
 - **Privacy:** nothing users send is stored. Glossary answers name their source and say they are not official translations.
@@ -30,3 +32,7 @@ The bot runs inside this Next.js app on Vercel. It needs no separate server and 
 ## Cost on the Vercel free plan
 
 Each message is one short function call with a few KB of text (a QR image is about 1–5 KB). The glossary and tool data are bundled with the function, not downloaded per message. Requests without the webhook secret are refused before any work is done. Vercel Hobby runs cron jobs once a day, which is all the channel post needs.
+
+## Profile picture
+
+`docs/telegram-bot-avatar.png` (640×640, the site's gold "123" with ប្រអប់ឧបករណ៍). In Telegram, open @BotFather, send `/setuserpic`, choose the bot and send that image as a photo.
