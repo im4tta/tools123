@@ -34,7 +34,8 @@ export function Output({
   const ui = useUiText();
   const { text: t } = useLanguage();
   return (
-    <div>
+    // data-tool-output lets the phone "Result" pill (components/ResultDock.tsx) find this panel.
+    <div data-tool-output={value ? "filled" : "empty"}>
       {label && <div className="ui-label mb-1.5 text-[var(--ink-dim)]">{ui(label)}</div>}
       <div
         role={error && value ? "alert" : undefined}
