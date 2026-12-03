@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { AlertTriangle, Download, Settings, Trash2, X } from "lucide-react";
 import { AboutPanel } from "@/components/AboutPanel";
 import { useLanguage } from "@/components/LanguageProvider";
-import { ACCENTS, useTheme, type HomeDesign } from "@/components/ThemeProvider";
+import { ACCENTS, useTheme } from "@/components/ThemeProvider";
+import { OPEN_SETTINGS_EVENT } from "@/lib/app-events";
 import { LANGUAGES, type LanguageMode } from "@/lib/i18n";
 import { storage } from "@/lib/storage";
 import { setIconSound, useIconSound } from "@/lib/icon-sound";
@@ -42,12 +44,12 @@ function downloadBackup() {
  * data (export, or clear with an in-page confirmation) and About & shortcuts. A native <dialog>
  * opened with showModal(), so focus is trapped, Escape closes it and the page behind is inert.
  */
-export function SettingsSheet() {
+export function SettingsSheet({ showTrigger = true, initialOpen = false, onClosed }: { showTrigger?: boolean; initialOpen?: boolean; onClosed?: () => void } = {}) {
   const { text: t, mode, setMode } = useLanguage();
-  const { theme, setTheme, accent, setAccent, homeDesign, setHomeDesign } = useTheme();
+  const { theme, setTheme, accent, setAccent } = useTheme();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const iconSound = useIconSound();
   const [confirming, setConfirming] = useState(false);
   const id = useId();
@@ -70,20 +72,34 @@ export function SettingsSheet() {
     if (confirming) confirmRef.current?.focus();
   }, [confirming]);
 
+  // The phone tab bar's "Me" tab asks the page's settings sheet to open; the first sheet to see
+  // the request claims it, so a page never opens two.
+  useEffect(() => {
+    function onOpenRequest(event: Event) {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      setOpen(true);
+    }
+    document.addEventListener(OPEN_SETTINGS_EVENT, onOpenRequest);
+    return () => document.removeEventListener(OPEN_SETTINGS_EVENT, onOpenRequest);
+  }, []);
+
   function close() {
     setOpen(false);
     setConfirming(false);
+    onClosed?.();
   }
 
-  const homeDesigns: { id: HomeDesign; en: string; km: string }[] = [
-    { id: "aurora", en: "New", km: "ថ្មី" },
-    { id: "classic", en: "Classic", km: "បែបដើម" },
-    { id: "focus", en: "Focus", km: "ផ្តោត" },
+  const pages = [
+    { href: "/about", en: "About", km: "អំពី" },
+    { href: "/changelog", en: "Changelog", km: "បញ្ជីផ្លាស់ប្តូរ" },
+    { href: "/acknowledgement", en: "Acknowledgements", km: "ការថ្លែងអំណរគុណ" },
+    { href: "/privacy", en: "Privacy", km: "ឯកជនភាព" },
   ];
 
   return (
     <>
-      <button
+      {showTrigger && <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
@@ -92,7 +108,7 @@ export function SettingsSheet() {
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--ground-line)] bg-[var(--ground-raised)] text-[var(--ink-dim)] transition hover:border-[var(--gold-dim)] hover:text-[var(--ink)]"
       >
         <Settings size={15} aria-hidden />
-      </button>
+      </button>}
       <dialog
         ref={dialogRef}
         aria-labelledby={`${id}-title`}
@@ -123,14 +139,6 @@ export function SettingsSheet() {
                       <span className="h-4 w-4 shrink-0 rounded-full border border-black/20" style={{ background: a.swatch }} aria-hidden />
                       <span className="min-w-0 truncate">{t(a.label, a.km)}</span>
                     </Choice>
-                  ))}
-                </div>
-              </Section>
-
-              <Section title={t("Home page design", "ការរចនាទំព័រដើម")}>
-                <div className="grid grid-cols-3 gap-2">
-                  {homeDesigns.map((d) => (
-                    <Choice key={d.id} name={`${id}-home`} checked={homeDesign === d.id} onChange={() => setHomeDesign(d.id)}>{t(d.en, d.km)}</Choice>
                   ))}
                 </div>
               </Section>
@@ -196,6 +204,14 @@ export function SettingsSheet() {
                   </div>
                 )}
               </Section>
+
+              <nav aria-label={t("More pages", "ទំព័របន្ថែម")} className="grid grid-cols-2 gap-1.5">
+                {pages.map((page) => (
+                  <Link key={page.href} href={page.href} onClick={close} className="rounded-md border border-[var(--ground-line)] px-3 py-2 text-sm text-[var(--ink)] hover:border-[var(--gold-dim)]">
+                    {t(page.en, page.km)}
+                  </Link>
+                ))}
+              </nav>
 
               <details className="group rounded-md border border-[var(--ground-line)]">
                 <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[var(--ink)]">{t("About and keyboard shortcuts", "អំពី និងគ្រាប់ចុចផ្លូវកាត់")}</summary>

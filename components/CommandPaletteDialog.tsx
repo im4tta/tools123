@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
-import { ArrowRight, Calculator, Clock, Search, Star, X } from "lucide-react";
+import { ArrowRight, Calculator, Clock, Compass, Languages, Search, Settings, Star, SunMoon, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useTheme } from "@/components/ThemeProvider";
+import { OPEN_SETTINGS_EVENT } from "@/lib/app-events";
 import { routeIntent } from "@/lib/domain-router";
 import { intentLabel, parseIntent } from "@/lib/intent-parser";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
@@ -64,7 +66,8 @@ export default function CommandPaletteDialog({
   onOpenChange: (v: boolean) => void;
   onSelect: (id: string) => void;
 }) {
-  const { text: t, mode } = useLanguage();
+  const { text: t, mode, setMode } = useLanguage();
+  const { theme, toggle: toggleTheme } = useTheme();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
@@ -105,6 +108,21 @@ export default function CommandPaletteDialog({
   const route = intent.toolId && intent.domain !== "tool" && intent.domain !== "khmer" ? routeIntent(intent, query) : null;
   const routeTool = route ? byId.get(route.toolId) : undefined;
   const answer = route ? inlineAnswer(intent.values, intent.domain) : null;
+
+  // Ask also runs app actions: go to a destination, switch language or theme, open settings.
+  const actions = useMemo(() => {
+    const all = [
+      { id: "explore", en: "Go to Explore", km: "ទៅរុករក", words: "explore browse shelves categories all tools graph រុករក", icon: Compass, run: () => router.push("/explore") },
+      { id: "shelf", en: "Go to your shelf", km: "ទៅធ្នើរបស់អ្នក", words: "shelf favorites collections recent saved ធ្នើ ចំណូលចិត្ត", icon: Star, run: () => router.push("/shelf") },
+      { id: "lang-km", en: "Show the interface in Khmer", km: "បង្ហាញជាភាសាខ្មែរ", words: "language khmer kh ភាសា ខ្មែរ", icon: Languages, run: () => setMode("km"), hidden: mode === "km" },
+      { id: "lang-en", en: "Show the interface in English", km: "បង្ហាញជាភាសាអង់គ្លេស", words: "language english en ភាសា អង់គ្លេស", icon: Languages, run: () => setMode("en"), hidden: mode === "en" },
+      { id: "lang-bi", en: "Show English and Khmer together", km: "បង្ហាញទ្វេភាសា", words: "language bilingual bi both ទ្វេភាសា", icon: Languages, run: () => setMode("bi"), hidden: mode === "bi" },
+      { id: "theme", en: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", km: theme === "dark" ? "ប្តូរទៅផ្ទៃភ្លឺ" : "ប្តូរទៅផ្ទៃងងឹត", words: "theme dark light mode ផ្ទៃ ភ្លឺ ងងឹត", icon: SunMoon, run: toggleTheme },
+      { id: "settings", en: "Open settings", km: "បើកការកំណត់", words: "settings accent colour color data export me ការកំណត់", icon: Settings, run: () => document.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT, { cancelable: true })) },
+    ];
+    if (!q) return [];
+    return all.filter((action) => !action.hidden && `${action.en} ${action.km} ${action.words}`.toLowerCase().includes(q));
+  }, [q, mode, theme, router, setMode, toggleTheme]);
 
   const scopes: { id: Scope; en: string; km: string }[] = [
     { id: "all", en: "All", km: "ទាំងអស់" },
@@ -184,7 +202,22 @@ export default function CommandPaletteDialog({
               </Command.Group>
             )}
 
-            {count === 0 && (
+            {scope === "all" && actions.length > 0 && (
+              <Command.Group heading={t("Actions", "សកម្មភាព")} className="palette-group">
+                {actions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <Command.Item key={action.id} value={`action:${action.id}`} onSelect={() => { onOpenChange(false); action.run(); }} className="palette-item group">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ground-raised-hi)] text-[var(--ink-dim)]"><Icon size={16} aria-hidden /></span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink)]">{t(action.en, action.km)}</span>
+                      <ArrowRight size={14} className="shrink-0 text-[var(--ink-faint)] opacity-0 group-data-[selected=true]:opacity-100" aria-hidden />
+                    </Command.Item>
+                  );
+                })}
+              </Command.Group>
+            )}
+
+            {count === 0 && actions.length === 0 && (
               <p className="px-3 py-8 text-center text-sm text-[var(--ink-dim)]">
                 {scope === "recent" && !q
                   ? t("Tools you open will appear here.", "ឧបករណ៍ដែលអ្នកបើកនឹងបង្ហាញនៅទីនេះ។")

@@ -151,6 +151,29 @@
   --gold-text: #1a5b8a; --on-gold: #ffffff; --gold-hover: #195a88;
 }
 
+/* Royal (the default accent): royal blue for actions on a neutral white / near-black ground. */
+[data-theme="dark"][data-accent="royal"] {
+  --ground: #0d0f14; --ground-raised: #161920; --ground-raised-hi: #1d212a; --ground-line: #2a2f3b; --ground-line-strong: #5f6878;
+  --ink: #eef0f5; --ink-dim: #a3a9b8; --ink-faint: #969cab;
+  --gold: #8ea2ff; --gold-dim: #4b5bb0; --gold-text: #9fb0ff; --on-gold: #0d0f14; --gold-hover: #a8b7ff;
+}
+[data-theme="light"][data-accent="royal"] {
+  --ground: #ffffff; --ground-raised: #f4f5f8; --ground-raised-hi: #eaecf2; --ground-line: #d5d9e2; --ground-line-strong: #7d8495;
+  --ink: #12141a; --ink-dim: #4f5564; --ink-faint: #5a6070;
+  --gold: #2140d4; --gold-dim: #8ea2ff; --gold-text: #1d38b8; --on-gold: #ffffff; --gold-hover: #1a33a8;
+  --shadow-elev: 0 8px 30px rgba(18, 20, 26, 0.08);
+}
+
+/* Shelf tints (lib/shelves.ts): text-safe on their own 10% tint in both themes. */
+:root, [data-theme="light"] {
+  --shelf-khmer: #9a6a0c; --shelf-documents: #2140d4; --shelf-media: #7b3fc4; --shelf-numbers: #1f7a4d;
+  --shelf-code: #3d4a63; --shelf-cambodia: #0f7c84; --shelf-play: #c2335b;
+}
+[data-theme="dark"] {
+  --shelf-khmer: #e0b44c; --shelf-documents: #8ea2ff; --shelf-media: #c4a2f2; --shelf-numbers: #6cc597;
+  --shelf-code: #a8b5cc; --shelf-cambodia: #5fc9cf; --shelf-play: #f08aa6;
+}
+
 * {
   border-color: var(--ground-line);
 }
@@ -306,17 +329,6 @@ body {
 .lexicon .overflow-y-auto {
   scrollbar-width: thin;
   scrollbar-color: var(--lx-line) transparent;
-}
-
-/* subtle cadastral grid backdrop */
-.grid-veil {
-  background-image:
-    linear-gradient(to right, var(--ground-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ground-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  opacity: 0.35;
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, black 0%, transparent 75%);
-  mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, black 0%, transparent 75%);
 }
 
 ::selection {
@@ -599,7 +611,7 @@ a.tool-card:focus-visible {
 
 /* ── Subtle UI polish ──────────────────────────────────────────────────
    Additive enhancements layered onto existing markup hooks (.tool-card,
-   .new-tool-badge, .home-hero) — no structural changes, so layout, SEO and
+   .new-tool-badge) — no structural changes, so layout, SEO and
    responsive behaviour stay exactly as before. */
 
 /* Homepage tool cards: a gentle lift, a soft warm shadow, and a gold left
@@ -632,21 +644,6 @@ a.tool-card:focus-visible {
   }
 }
 
-/* Hero: a faint warm halo behind the headline so the top of the page has a
-   little depth. Purely decorative and non-interactive. */
-.home-hero::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -40px;
-  width: min(680px, 118%);
-  height: 240px;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse 60% 100% at 50% 0%, color-mix(in srgb, var(--gold) 11%, transparent), transparent 72%);
-  pointer-events: none;
-  z-index: -1;
-}
-
 .chip {
   display: inline-flex;
   align-items: center;
@@ -671,68 +668,6 @@ a.tool-card:focus-visible {
   background: var(--ground-raised-hi);
 }
 
-/* Category chips auto-flow like a news ticker so the brand mark and the
-   view/search/theme buttons on either side stay put and stay easy to hit —
-   the chips are the only thing that moves. */
-.category-ticker {
-  overflow: hidden;
-  padding-block: 0.12rem;
-  /* Isolate the ticker's painting so the continuous animation can't force
-     repaints of the blurred sticky-nav backdrop behind it (a mobile-Safari
-     glitch that made the bar blank out intermittently). */
-  contain: layout paint;
-  -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
-}
-.category-ticker-track {
-  display: flex;
-  width: max-content;
-  gap: 0.5rem;
-  /* Promote to its own compositor layer and animate a GPU-only transform so
-     the scroll runs off the main thread instead of stuttering on mobile. */
-  will-change: transform;
-  backface-visibility: hidden;
-  animation: category-ticker-scroll 38s linear infinite;
-}
-/* Keyboard focus always pauses (accessibility). Hover only pauses on devices
-   with a real hover-capable pointer — on touchscreens an emulated hover sticks
-   after a tap and would freeze the ticker ("stuck and gone for a few seconds"). */
-.category-ticker-track:focus-within {
-  animation-play-state: paused;
-}
-@media (hover: hover) and (pointer: fine) {
-  .category-ticker:hover .category-ticker-track {
-    animation-play-state: paused;
-  }
-}
-@keyframes category-ticker-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    /* exactly one of the two duplicated chip sets — loops seamlessly */
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-/* The visible pause button (WCAG 2.2.2) works for touch users too, who can't hover to pause. */
-.category-ticker[data-paused] .category-ticker-track {
-  animation-play-state: paused;
-}
-/* The ticker clips its overflow, so a chip's focus ring is drawn inside the chip. */
-.category-ticker .chip:focus-visible {
-  outline-offset: -2px;
-}
-/* Reduced motion: the ticker keeps flowing (many systems turn this setting on by default, which
-   left the header frozen), but at half speed, a slow sideways drift with no flashing. The
-   pause button stays, and hover or keyboard focus still stops it. These rules beat the global
-   reduced-motion reset above, which would otherwise end the animation at once. */
-@media (prefers-reduced-motion: reduce) {
-  .category-ticker-track {
-    animation-duration: 76s !important;
-    animation-iteration-count: infinite !important;
-  }
-}
-/* Touch/no-hover users can't pause the ticker with a hover; they use the pause button. */
 
 .sticky-nav {
   position: sticky;
@@ -878,115 +813,107 @@ a.tool-card:focus-visible {
 }
 
 /* ============================================================
-   Aurora — the search-first homepage skin (data-home="aurora").
-   Scoped to the homepage (.home-main and its aurora hero classes) so
-   tool pages and the "classic" skin are untouched. Toggle lives in the
-   theme menu (AccentThemePicker). Latin uses Manrope; Khmer falls
-   through to Kantumruy Pro.
+   App shell (Home / Explore / Shelf): top bar, Ask hero, shelves.
+   Colours come from the theme variables, so every accent applies.
    ============================================================ */
-:root:not([data-home="classic"]) .home-main {
-  font-family: var(--font-manrope), var(--font-kantumruy-pro), var(--font-siemreap), ui-sans-serif, system-ui, sans-serif;
+.app-brand { color: var(--gold-text); letter-spacing: -0.01em; }
+.app-brand:hover { color: var(--gold-hover); }
+.app-nav-link {
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.875rem;
+  color: var(--ink-dim);
+  transition: color 0.15s ease, background 0.15s ease;
 }
-:root:not([data-home="classic"]) .home-main .font-display {
-  font-family: var(--font-manrope), var(--font-kantumruy-pro), ui-sans-serif, sans-serif;
-}
-
-/* Hero */
-:root:not([data-home="classic"]) .aurora-eyebrow {
+.app-nav-link:hover { color: var(--ink); background: var(--ground-raised); }
+.app-nav-link[aria-current="page"] { color: var(--ink); font-weight: 600; background: var(--ground-raised); }
+.app-ask-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--gold-text);
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
-  border-radius: 100px;
-  padding: 6px 13px;
-}
-:root:not([data-home="classic"]) .aurora-pip {
-  height: 6px;
-  width: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent);
-}
-:root:not([data-home="classic"]) .aurora-h1 {
-  font-size: clamp(29px, 5.8vw, 47px);
-  line-height: 1.06;
-  letter-spacing: -0.025em;
-  font-weight: 800;
-  margin: 20px auto 0;
-  max-width: 640px;
-  text-wrap: balance;
-  color: var(--ink);
-}
-:root:not([data-home="classic"]) .aurora-accent {
-  color: var(--gold-text);
-}
-:root:not([data-home="classic"]) .aurora-sub {
-  margin: 16px auto 0;
-  max-width: 56ch;
-  color: var(--ink-dim);
-  font-size: clamp(14px, 2.2vw, 16px);
-  line-height: 1.55;
-}
-
-/* Search — enlarge the shared UniversalInput inside the aurora hero */
-:root:not([data-home="classic"]) .aurora-search {
-  margin-top: 26px;
-}
-:root:not([data-home="classic"]) .aurora-search > section {
-  max-width: 600px;
-  border-radius: 16px;
-  box-shadow: 0 14px 36px rgba(20, 16, 10, 0.1);
-}
-:root:not([data-home="classic"]) .aurora-search input {
-  font-size: 15px;
-}
-
-/* Example chips */
-:root:not([data-home="classic"]) .aurora-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
+  height: 2rem;
+  min-width: 2rem;
   justify-content: center;
-  margin-top: 16px;
-}
-:root:not([data-home="classic"]) .aurora-chip {
-  font-size: 12.5px;
-  font-weight: 600;
+  border-radius: 0.6rem;
+  border: 1px solid var(--ground-line-strong);
+  background: var(--ground);
+  padding-inline: 0.6rem;
+  font-size: 0.8125rem;
   color: var(--ink-dim);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.app-ask-button:hover { border-color: var(--gold); color: var(--ink); }
+@media (min-width: 768px) { .app-ask-button { min-width: 15rem; justify-content: flex-start; } .app-ask-button kbd { margin-left: auto; } }
+
+.desk-title {
+  font-size: clamp(1.75rem, 4.2vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--ink);
+  text-wrap: balance;
+}
+:root[data-language="km"] .desk-title { letter-spacing: 0; line-height: 1.5; }
+.desk-ask > section {
+  max-width: none;
+  margin-top: 0;
+  border: 2px solid var(--gold);
+  border-radius: 1rem;
+  background: var(--ground);
+  box-shadow: var(--shadow-elev);
+}
+.desk-ask input { font-size: 1rem; }
+.desk-section-title { font-size: 0.8125rem; font-weight: 600; color: var(--ink-dim); }
+.desk-chip {
   border: 1px solid var(--ground-line);
-  border-radius: 100px;
-  padding: 7px 13px;
-  background: var(--ground-raised);
-  cursor: pointer;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+  background: var(--ground);
   transition: color 0.12s, border-color 0.12s, background 0.12s;
 }
-:root:not([data-home="classic"]) .aurora-chip:hover {
-  color: var(--ink);
-  border-color: color-mix(in srgb, var(--gold) 42%, transparent);
-  background: color-mix(in srgb, var(--gold) 10%, transparent);
-}
+.desk-chip:hover { color: var(--ink); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.desk-chip[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); }
 
-/* Tool cards — a touch more roundness + a soft lift on hover */
-:root:not([data-home="classic"]) .home-main .tool-card {
-  border-radius: 12px;
+.shelf-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 4.5rem;
+  border-radius: 0.875rem;
+  padding: 0.75rem 0.85rem;
+  background: color-mix(in srgb, var(--shelf) 10%, var(--ground));
+  border: 1px solid color-mix(in srgb, var(--shelf) 32%, transparent);
+  transition: transform 0.15s ease, border-color 0.15s ease;
 }
-:root:not([data-home="classic"]) .home-main .tool-card:hover {
-  box-shadow: 0 10px 26px rgba(20, 16, 10, 0.09);
-}
+.shelf-tile:hover { transform: translateY(-1px); border-color: var(--shelf); }
+.shelf-tile-name { font-weight: 600; font-size: 0.9rem; color: var(--ink); line-height: 1.35; }
+.shelf-tile-count { font-size: 0.75rem; color: var(--ink-dim); }
+.shelf-dot { display: inline-block; height: 0.6rem; width: 0.6rem; flex: none; border-radius: 0.2rem; background: var(--shelf); }
 
-/* Focus homepage: clamp the popular-card description to two lines. */
-.focus-pop-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.home-main .tool-card { border-radius: 12px; }
+
+/* Tool pages on phones: a "Result" pill above the tab bar jumps to the first output panel while
+   it is out of view (components/ResultDock.tsx). */
+.result-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  z-index: 44;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--on-gold);
+  padding: 0.55rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-elev);
 }
+@media (min-width: 640px) { .result-dock { display: none; } }
 
 /* Placeholder blocks shown while a tool's code loads (ToolShellPlaceholder). */
 .tool-skeleton {
