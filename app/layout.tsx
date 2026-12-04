@@ -12,6 +12,7 @@ import { languageInitScript } from "@/lib/language-init";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { ScrollToBottomButton } from "@/components/ScrollToBottomButton";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { TelegramMiniApp } from "@/components/TelegramMiniApp";
 import { AppRuntime } from "@/components/AppRuntime";
 import { SponsorButton } from "@/components/SponsorButton";
 import { WatermarkToggle } from "@/components/WatermarkToggle";
@@ -130,6 +131,7 @@ export default function RootLayout({
           <ScrollToTopButton />
           <MobileBottomNav />
           <AppRuntime />
+          <TelegramMiniApp />
           <ShareToast />
           <SponsorAsk />
           <Celebration />
