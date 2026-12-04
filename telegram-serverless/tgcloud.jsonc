@@ -1,0 +1,6 @@
+// Telegram Serverless project for the 123 Toolbox bot (https://core.telegram.org/bots/serverless).
+// Endpoints only: the bot's chat handlers stay on Vercel (app/api/telegram), so this project has no handlers/.
+// See README.md before pushing.
+{
+  // No "static" key: the Mini App front-end is the main site (123tool.app), not a build hosted here.
+}

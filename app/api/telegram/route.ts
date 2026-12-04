@@ -69,7 +69,13 @@ export async function POST(request: Request) {
       const reply = q.data ? await replyToButton(q.data) : null;
       if (reply && q.message) await deliver(q.message.chat.id, reply, q.message.chat.type === "private", q.message.message_id);
     } else if (update?.inline_query) {
-      await callTelegram("answerInlineQuery", { inline_query_id: update.inline_query.id, results: inlineResults(update.inline_query.query), cache_time: 300 });
+      const { id, query } = update.inline_query;
+      const answer = (richMode: boolean) => callTelegram("answerInlineQuery", { inline_query_id: id, results: inlineResults(query, richMode), cache_time: 300 });
+      // Glossary cards go out as Rich Messages (tables); if Telegram refuses them, answer again with plain text.
+      await answer(process.env.TELEGRAM_RICH_MESSAGES !== "off").catch((error: Error) => {
+        console.warn("telegram answerInlineQuery: rich results refused, sent plain text instead:", error.message);
+        return answer(false);
+      });
     }
   } catch (error) {
     // Always answer 200 so Telegram does not keep retrying one bad update; the error goes to the function logs.

@@ -11,7 +11,7 @@ import { convertModernBanking, convertTraditional, toKhmerNumerals } from "@/lib
 import { formatKhmerLunarDate, formatKhmerSolarDate } from "@/lib/khmer-date";
 import { BASE_URL, toolUrl } from "@/lib/site";
 import { toolHref } from "@/lib/toolRoutes";
-import { RULE, cambodiaDay, escapeHtml as h, findTools, looksLikeSum, parseCommand, parseWholeNumber, quote, recentTools, table } from "@/lib/telegram/core";
+import { RULE, cambodiaDay, copyRow, details, escapeHtml as h, findTools, footer, heading, looksLikeSum, para, parseCommand, parseWholeNumber, quote, recentTools, rich, richQuote, richTable, table } from "@/lib/telegram/core";
 import { gridToPng } from "@/lib/telegram/png";
 import { asUrlButtons, type InlineButton, type Keyboard, type OutMessage } from "@/lib/telegram/api";
 import { answerExtraPrompt, calcView, cashView, extraButton, extraPrompt, fxView, holidaysView, locationAsk, moreToolsView, passwordView, timeView, unitGroupsView } from "@/lib/telegram/extra";
@@ -24,6 +24,44 @@ const app = (text: string, url: string): InlineButton => ({ text, web_app: { url
 const SITE_BUTTON: InlineButton = app("📱 Open app", BASE_URL);
 /** Shown under results that are a quick version of a fuller tool on the site. */
 const MORE_IN_APP = "<i>📱 The bot does the quick version. For every option, open the full tool in the app, right here in Telegram.</i>";
+const MORE_IN_APP_RICH = footer("📱 The bot does the quick version. For every option, open the full tool in the app, right here in Telegram.\nបូតធ្វើតែកំណែរហ័ស។ បើកឧបករណ៍ពេញលេញក្នុងកម្មវិធី។");
+/** A rich heading from one of the views' HTML titles (drops <u>, which headings do not need). */
+const richTitle = (titleHtml: string) => {
+  const [first, ...rest] = titleHtml.split("\n");
+  return rich(heading(first.replace(/<\/?u>/g, "")), rest.length > 0 && para(rest.join("\n")));
+};
+const categoryCell = (t: ToolDef) => `${h(CATEGORY_META[t.category].label)} · ${h(CATEGORY_META[t.category].khmer)}`;
+
+/** The bot's commands, for the "/" menu (setup route) and the help message. */
+export const COMMANDS = [
+  { command: "menu", description: "Main menu · ម៉ឺនុយ" },
+  { command: "find", description: "Find a tool · រកឧបករណ៍" },
+  { command: "term", description: "Glossary term · ពាក្យបច្ចេកទេស" },
+  { command: "num", description: "Number to Khmer words · លេខជាអក្សរ" },
+  { command: "date", description: "Khmer date today · កាលបរិច្ឆេទខ្មែរ" },
+  { command: "qr", description: "Make a QR code · បង្កើត QR" },
+  { command: "new", description: "New tools this week · ឧបករណ៍ថ្មី" },
+  { command: "today", description: "Word of the day · ពាក្យប្រចាំថ្ងៃ" },
+  { command: "more", description: "More tools · ឧបករណ៍បន្ថែម" },
+  { command: "fx", description: "Exchange rates (MEF) · អត្រាប្តូរប្រាក់" },
+  { command: "cash", description: "Riel notes for an amount · ក្រដាសប្រាក់" },
+  { command: "holidays", description: "Public holidays · ថ្ងៃឈប់សម្រាក" },
+  { command: "time", description: "Time in Khmer · ម៉ោងជាភាសាខ្មែរ" },
+  { command: "calc", description: "Calculator · គណនា" },
+  { command: "units", description: "Unit converter · បំប្លែងឯកតា" },
+  { command: "password", description: "Password generator · ពាក្យសម្ងាត់" },
+  { command: "location", description: "Plus Code for your location · ទីតាំង" },
+  { command: "help", description: "How to use · របៀបប្រើ" },
+];
+
+/** What typing gets you, shown in the menu and the help message. */
+const TYPE_EXAMPLES: [string, string][] = [
+  ["merge pdf", "Tools · ឧបករណ៍"],
+  ["watershed", "Glossary term · ពាក្យបច្ចេកទេស"],
+  ["1250000", "Khmer words · លេខជាអក្សរ"],
+  ["15% * 200", "Calculator · គណនា"],
+];
+const typeTable = () => richTable(TYPE_EXAMPLES.map(([q, a]) => [`<code>${h(q)}</code>`, a]), { head: ["Type · វាយ", "You get · អ្នកទទួលបាន"] });
 /** t.me link to the bot, from TELEGRAM_BOT_USERNAME (without @); falls back to the site. */
 const BOT_LINK = process.env.TELEGRAM_BOT_USERNAME ? `https://t.me/${process.env.TELEGRAM_BOT_USERNAME.replace(/^@/, "")}` : BASE_URL;
 const glossaryUrl = (g: HubGroup) => termUrl(BASE_URL, toolHref("glossaries"), HUB_SLUGS.get(g.key) ?? "");
@@ -70,6 +108,13 @@ export function menuView(): OutMessage {
       "📱 <b>Quick answers here; every tool in full in the app.</b>",
       "<i>ចម្លើយរហ័សនៅទីនេះ ឧបករណ៍ពេញលេញក្នុងកម្មវិធី។</i>",
     ].join("\n"),
+    rich: rich(
+      heading("🧰 123 Toolbox · ប្រអប់ឧបករណ៍ 123", 1),
+      para(`<b>${TOOLS.length}</b> free tools and Khmer glossaries.\nឧបករណ៍ឥតគិតថ្លៃ <b>${TOOLS.length}</b> និងវចនានុក្រមខ្មែរ។`),
+      typeTable(),
+      para("<i>Tap a button, or just type what you need.</i>\n<i>ចុចប៊ូតុង ឬវាយអ្វីដែលអ្នកត្រូវការ។</i>"),
+      footer("📱 Quick answers here; every tool in full in the app.\nចម្លើយរហ័សនៅទីនេះ ឧបករណ៍ពេញលេញក្នុងកម្មវិធី។"),
+    ),
     keyboard: [
       [{ text: "🔎 Find a tool", callback_data: "a:find" }, { text: "🗂 Browse", callback_data: "cats" }],
       [{ text: "📖 Glossary term", callback_data: "a:term" }, { text: "💡 Word of the day", callback_data: "wod" }],
@@ -99,6 +144,15 @@ export function helpView(): OutMessage {
       "",
       "<i>Glossary answers come from ministry glossaries and are not official translations. Nothing you send is stored.</i>",
     ].join("\n"),
+    rich: rich(
+      heading("❓ How to use · របៀបប្រើ"),
+      para("<b>Just type</b> · <b>វាយអ្វីក៏បាន</b>"),
+      typeTable(),
+      details("⌨️ Commands · ពាក្យបញ្ជា", richTable(COMMANDS.map((c) => [`/${c.command}`, h(c.description)]))),
+      details("↗ Share anywhere · ចែករំលែក", para("In any chat, type <code>@</code>bot name + a word.\nវាយ <code>@</code>ឈ្មោះបូត ហើយពាក្យ ក្នុងការជជែកណាមួយ។")),
+      MORE_IN_APP_RICH,
+      footer("Glossary answers come from ministry glossaries and are not official translations. Nothing you send is stored."),
+    ),
     keyboard: [MENU_ROW],
   };
 }
@@ -107,6 +161,7 @@ function toolListView(title: string, tools: ToolDef[], shareQuery?: string, extr
   if (tools.length === 0) {
     return {
       text: `${title}\n${quote("No tools found. Try another word.\nរកមិនឃើញ។ សូមសាកពាក្យផ្សេង។")}`,
+      rich: rich(richTitle(title), richQuote("No tools found. Try another word.\nរកមិនឃើញ។ សូមសាកពាក្យផ្សេង។")),
       keyboard: [[{ text: "🔎 Search again", callback_data: "a:find" }, { text: "🗂 Browse", callback_data: "cats" }], MENU_ROW],
     };
   }
@@ -118,6 +173,14 @@ function toolListView(title: string, tools: ToolDef[], shareQuery?: string, extr
       "",
       "<i>📱 Tap a tool to open it right here in Telegram. · ចុចដើម្បីបើកក្នុង Telegram។</i>",
     ].join("\n"),
+    rich: rich(
+      richTitle(title),
+      richTable(
+        tools.map((t, i) => [String(i + 1), `<b>${h(t.title)}</b>${t.khmerTitle ? ` · <i>${h(t.khmerTitle)}</i>` : ""}`, categoryCell(t)]),
+        { head: ["#", "Tool · ឧបករណ៍", "Category · ប្រភេទ"] },
+      ),
+      footer("📱 Tap a tool below to open it right here in Telegram.\nចុចឧបករណ៍ខាងក្រោម ដើម្បីបើកក្នុង Telegram។"),
+    ),
     keyboard: [
       ...tools.map((t, i) => [app(clip(`${i + 1}. ${t.title}`, 60), toolUrl(t.id))]),
       ...extraRows,
@@ -144,6 +207,14 @@ export function categoriesView(): OutMessage {
   const counts = cats.map((c) => [CATEGORY_META[c].label, String(TOOLS.filter((t) => t.category === c).length)] as [string, string]);
   return {
     text: ["🗂 <b><u>Browse by category</u></b>  ·  <b>រកតាមប្រភេទ</b>", table(counts), "<i>Pick a category below. · ជ្រើសប្រភេទខាងក្រោម។</i>"].join("\n"),
+    rich: rich(
+      heading("🗂 Browse by category · រកតាមប្រភេទ"),
+      richTable(
+        cats.map((c) => [h(CATEGORY_META[c].label), h(CATEGORY_META[c].khmer), String(TOOLS.filter((t) => t.category === c).length)]),
+        { head: ["Category", "ប្រភេទ", "Tools · ឧបករណ៍"] },
+      ),
+      footer("Pick a category below. · ជ្រើសប្រភេទខាងក្រោម។"),
+    ),
     keyboard: [...rows, MENU_ROW],
   };
 }
@@ -185,6 +256,14 @@ export function toolOfTheDayView(now = new Date()): OutMessage {
       quote(`<b>${h(t.title)}</b>${t.khmerTitle ? `\n<i>${h(t.khmerTitle)}</i>` : ""}`),
       `<code>#${t.category}</code>  ${h(CATEGORY_META[t.category].label)} · ${h(CATEGORY_META[t.category].khmer)}`,
     ].join("\n"),
+    rich: rich(
+      heading("⭐ Tool of the day · ឧបករណ៍ប្រចាំថ្ងៃ"),
+      richTable([
+        ["Tool · ឧបករណ៍", `<b>${h(t.title)}</b>`],
+        ...(t.khmerTitle ? [["ខ្មែរ", h(t.khmerTitle)]] : []),
+        ["Category · ប្រភេទ", categoryCell(t)],
+      ]),
+    ),
     keyboard: [[app(`📱 Open ${clip(t.title, 40)}`, toolUrl(t.id))], [{ text: "↗ Share", switch_inline_query: t.title }, ...MENU_ROW]],
   };
 }
@@ -207,9 +286,29 @@ export function termText(g: HubGroup): string {
   return lines.join("\n");
 }
 
+/** The same term as a Rich Message: a table of each source's Khmer term, then each definition in its own section. */
+export function termRich(g: HubGroup): string {
+  const entries = g.entries.slice(0, 5);
+  const publisher = (source: string) => h(HUB_SOURCE_BY_ID.get(source)?.publisher ?? source);
+  const sources = [...new Set(g.entries.map((e) => HUB_SOURCE_BY_ID.get(e.source)?.edition).filter(Boolean))];
+  const defs = entries.filter((e) => e.defKm ?? e.defEn);
+  return rich(
+    heading(`📖 ${h(g.title)}`),
+    g.distinctKm > 1 && richQuote(`⚠️ <b>${g.distinctKm} different Khmer terms</b> · <b>ពាក្យខ្មែរខុសគ្នា ${g.distinctKm}</b>\nUse the term from the ministry your document is for.`),
+    richTable(entries.map((e, i) => [String(i + 1), `<b>${h(clip(e.km, 120))}</b>`, publisher(e.source)]), { head: ["#", "Khmer · ខ្មែរ", "Source · ប្រភព"] }),
+    defs.length > 0 &&
+      details(
+        "📚 Definitions · និយមន័យ",
+        rich(...defs.map((e) => richQuote(`<i>${h(clip((e.defKm ?? e.defEn ?? "").split("\n")[0], 700))}</i>`, { cite: publisher(e.source) }))),
+      ),
+    footer(`Source: ${h(sources.join("; "))}. Not an official translation.`),
+  );
+}
+
 export function termView(g: HubGroup): OutMessage {
   return {
     text: `${termText(g)}\n<i>📱 Search every glossary, compare sources, save and practise terms in the app.</i>`,
+    rich: rich(termRich(g), footer("📱 Search every glossary, compare sources, save and practise terms in the app.")),
     keyboard: [[app("📱 Full term page", glossaryUrl(g)), app("🔎 All glossaries", toolUrl("glossaries"))], [{ text: "↗ Share", switch_inline_query: `term ${g.title}` }, { text: "📖 Another term", callback_data: "a:term" }], MENU_ROW],
   };
 }
@@ -222,6 +321,11 @@ export function termSearchView(query: string): OutMessage {
   if (hits.length === 1 || hits[0].key === hits[0].title.toLowerCase()) return termView(hits[0]);
   return {
     text: `📖 <b><u>${h(clip(query, 60))}</u></b>\n${quote(`<b>${hits.length}</b> matching terms. Choose one below.\nជ្រើសពាក្យមួយខាងក្រោម។`)}`,
+    rich: rich(
+      heading(`📖 ${h(clip(query, 60))}`),
+      richTable(hits.map((g, i) => [String(i + 1), `<b>${h(g.title)}</b>`, h(g.entries.map((e) => e.km).filter((km, j, all) => all.indexOf(km) === j).slice(0, 3).join(" · "))]), { head: ["#", "English", "ខ្មែរ"] }),
+      footer(`<b>${hits.length}</b> matching terms. Choose one below. · ជ្រើសពាក្យមួយខាងក្រោម។`),
+    ),
     keyboard: [...hits.map((g) => [{ text: clip(`${g.title} · ${g.entries[0]?.km ?? ""}`, 60), callback_data: `t:${GROUP_INDEX.get(g)}` }]), MENU_ROW],
   };
 }
@@ -246,6 +350,18 @@ export function numberView(digits: string, style: "b" | "t" = "b"): OutMessage {
       "",
       "<i>📱 Decimals, riel/dollar amounts and copy options are in the full tool.</i>",
     ].join("\n"),
+    rich: rich(
+      heading(`🔢 ${h(grouped)}`),
+      richTable([
+        ["Number · លេខ", `<code>${h(grouped)}</code>`],
+        ["Khmer digits · លេខខ្មែរ", h(toKhmerNumerals(grouped))],
+        ["Digits · ខ្ទង់", String(digits.length)],
+        ["Style · របៀប", style === "t" ? "Traditional (សែន, ម៉ឺន) · ប្រពៃណី" : "Banking (រយ, ពាន់) · ធនាគារ"],
+      ]),
+      richQuote(`<b>${h(words)}</b>`),
+      copyRow("📋 Copy words · ចម្លង", words),
+      footer("📱 Decimals, riel/dollar amounts and copy options are in the full tool."),
+    ),
     keyboard: [
       [{ text: style === "t" ? "Banking style" : "Traditional style", callback_data: `num:${style === "t" ? "b" : "t"}:${digits}` }],
       [{ text: "🔢 Another number", callback_data: "a:num" }, app("📱 Full tool", toolUrl("number-to-words"))],
@@ -280,6 +396,17 @@ export function dateView(iso: string): OutMessage {
       quote([`<b>${h(solar)}</b>`, ...(lunar ? [`<i>${h(lunar)}</i>`] : [])].join("\n")),
       "<i>📱 Month calendars, holidays and other formats are in the app.</i>",
     ].join("\n"),
+    rich: rich(
+      heading(`📅 ${valid}${valid === cambodiaIsoDate() ? " · Today · ថ្ងៃនេះ" : ""}`),
+      richTable([
+        ["Date · កាលបរិច្ឆេទ", `<code>${valid}</code>`],
+        ["Weekday · ថ្ងៃ", new Date(`${valid}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })],
+        ["Day of year", String(Math.round((Date.parse(`${valid}T00:00:00Z`) - Date.parse(`${valid.slice(0, 4)}-01-01T00:00:00Z`)) / 86_400_000) + 1)],
+        ["Khmer solar · សុរិយគតិ", `<b>${h(solar)}</b>`],
+        ...(lunar ? [["Lunar · ចន្ទគតិ", `<i>${h(lunar)}</i>`]] : []),
+      ]),
+      footer("📱 Month calendars, holidays and other formats are in the app."),
+    ),
     keyboard: [
       [
         { text: "◀ Day before", callback_data: `date:${shiftIso(valid, -1)}` },
@@ -434,41 +561,47 @@ export interface InlineResult {
   id: string;
   title: string;
   description?: string;
-  input_message_content: { message_text: string; parse_mode: "HTML"; link_preview_options: { is_disabled: boolean } };
+  input_message_content:
+    | { message_text: string; parse_mode: "HTML"; link_preview_options: { is_disabled: boolean } }
+    | { rich_message: { html: string } };
   reply_markup?: { inline_keyboard: Keyboard };
 }
 
-function article(id: string, title: string, description: string, message: OutMessage): InlineResult {
+function article(id: string, title: string, description: string, message: OutMessage, richMode: boolean): InlineResult {
   return {
     type: "article",
     id: id.slice(0, 64),
     title,
     description,
-    input_message_content: { message_text: message.text, parse_mode: "HTML", link_preview_options: { is_disabled: true } },
+    input_message_content:
+      richMode && message.rich
+        ? { rich_message: { html: message.rich } }
+        : { message_text: message.text, parse_mode: "HTML", link_preview_options: { is_disabled: true } },
     // Only link buttons work in messages sent through inline mode by other people, so drop the rest.
     reply_markup: { inline_keyboard: asUrlButtons(message.keyboard ?? []).map((row) => row.filter((btn) => "url" in btn)).filter((row) => row.length > 0) },
   };
 }
 
-export function inlineResults(query: string): InlineResult[] {
+/** Results for an inline query. `richMode` sends them as Rich Messages; the webhook retries without it if refused. */
+export function inlineResults(query: string, richMode = false): InlineResult[] {
   const q = query.replace(/^term\s+/i, "").trim();
   const out: InlineResult[] = [];
   if (!q) {
     const g = wordOfTheDay();
-    if (g) out.push(article(`g${GROUP_INDEX.get(g)}`, `💡 ${g.title}`, "Glossary word of the day · ពាក្យប្រចាំថ្ងៃ", termView(g)));
+    if (g) out.push(article(`g${GROUP_INDEX.get(g)}`, `💡 ${g.title}`, "Glossary word of the day · ពាក្យប្រចាំថ្ងៃ", termView(g), richMode));
     const t = toolOfTheDay();
-    out.push(article(`t${t.id}`, `⭐ ${t.title}`, "Tool of the day · ឧបករណ៍ប្រចាំថ្ងៃ", toolOfTheDayView()));
+    out.push(article(`t${t.id}`, `⭐ ${t.title}`, "Tool of the day · ឧបករណ៍ប្រចាំថ្ងៃ", toolOfTheDayView(), richMode));
     return out;
   }
   for (const g of searchGroups(HUB_GROUPS, q, undefined, 5)) {
-    out.push(article(`g${GROUP_INDEX.get(g)}`, `📖 ${g.title}`, g.entries.map((e) => e.km).join(" · "), termView(g)));
+    out.push(article(`g${GROUP_INDEX.get(g)}`, `📖 ${g.title}`, g.entries.map((e) => e.km).join(" · "), termView(g), richMode));
   }
   for (const t of findTools(TOOLS, q, 15)) {
     out.push(
       article(`t${t.id}`, `🛠 ${t.title}`, t.khmerTitle ?? CATEGORY_META[t.category].label, {
         text: `🛠 <b>${h(toolName(t))}</b>\nFree on 123 Toolbox · ឥតគិតថ្លៃ`,
         keyboard: [[{ text: `Open ${clip(t.title, 40)}`, url: toolUrl(t.id) }]],
-      }),
+      }, false),
     );
   }
   return out.slice(0, 20);
@@ -498,5 +631,17 @@ export function dailyPost(now = new Date()): OutMessage {
     keyboard.push(...fresh.slice(0, 3).map((x) => [{ text: `🆕 ${clip(x.title, 40)}`, url: toolUrl(x.id) }]));
   }
   keyboard.push([{ text: "🤖 Open the bot", url: BOT_LINK }, { text: "🌐 123tool.app", url: BASE_URL }]);
-  return { text: lines.join("\n"), keyboard };
+  const lunar = formatKhmerLunarDate(iso);
+  const richPost = rich(
+    heading("☀️ Today on 123 Toolbox · ថ្ងៃនេះនៅ 123 Toolbox", 1),
+    richTable([["Solar · សុរិយគតិ", `<b>${h(formatKhmerSolarDate(iso))}</b>`], ...(lunar ? [["Lunar · ចន្ទគតិ", `<i>${h(lunar)}</i>`]] : [])]),
+    g && heading("💡 Word of the day · ពាក្យប្រចាំថ្ងៃ", 3),
+    g && termRich(g),
+    "<hr/>",
+    heading("⭐ Tool of the day · ឧបករណ៍ប្រចាំថ្ងៃ", 3),
+    richQuote(`<b>${h(t.title)}</b>${t.khmerTitle ? `\n<i>${h(t.khmerTitle)}</i>` : ""}`),
+    fresh.length > 0 && heading(`🆕 New since yesterday · ថ្មី (${fresh.length})`, 3),
+    fresh.length > 0 && richTable(fresh.slice(0, 6).map((x) => [`<b>${h(x.title)}</b>`, x.khmerTitle ? `<i>${h(x.khmerTitle)}</i>` : "", categoryCell(x)])),
+  );
+  return { text: lines.join("\n"), rich: richPost, keyboard };
 }

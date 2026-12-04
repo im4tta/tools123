@@ -10,7 +10,7 @@ import { khmerTimePhrase, khmerTimePhraseWords } from "@/lib/khmer-time-words";
 import { MEF_EXCHANGE_SOURCE, normalizeMefRate, type MefCurrencyRate } from "@/lib/mef-exchange";
 import { encodePlusCode } from "@/lib/open-location-code";
 import { toolUrl } from "@/lib/site";
-import { PASSWORD_SETS, RULE, UNIT_GROUPS, calculate, convertUnit, escapeHtml as h, formatNumber, makePassword, quote, table } from "@/lib/telegram/core";
+import { PASSWORD_SETS, RULE, UNIT_GROUPS, attr, calculate, convertUnit, copyRow, escapeHtml as h, footer, formatNumber, heading, makePassword, para, quote, rich, richQuote, richTable, table } from "@/lib/telegram/core";
 import type { InlineButton, Keyboard, OutMessage } from "@/lib/telegram/api";
 
 const MENU_ROW: InlineButton[] = [{ text: "🧰 More tools", callback_data: "m2" }, { text: "🏠 Menu", callback_data: "m" }];
@@ -25,6 +25,23 @@ export function moreToolsView(): OutMessage {
       "🧰 <b><u>More tools</u></b>  ·  <b>ឧបករណ៍បន្ថែម</b>",
       quote("Quick answers right here. Each one has a 📱 button to the full tool.\nចម្លើយរហ័សនៅទីនេះ។ ចុច 📱 ដើម្បីបើកឧបករណ៍ពេញលេញ។"),
     ].join("\n"),
+    rich: rich(
+      heading("🧰 More tools · ឧបករណ៍បន្ថែម"),
+      richTable(
+        [
+          ["/fx", "💱 Exchange rates · អត្រាប្តូរប្រាក់"],
+          ["/cash", "💵 Riel cash notes · ក្រដាសប្រាក់រៀល"],
+          ["/holidays", "🎉 Public holidays · ថ្ងៃឈប់សម្រាក"],
+          ["/time", "🕐 Time in Khmer · ម៉ោងជាភាសាខ្មែរ"],
+          ["/calc", "🧮 Calculator · គណនា"],
+          ["/units", "📏 Unit converter · បំប្លែងឯកតា"],
+          ["/password", "🔐 Password · ពាក្យសម្ងាត់"],
+          ["/location", "📍 Plus Code · ទីតាំង"],
+        ],
+        { head: ["Command", "Tool · ឧបករណ៍"] },
+      ),
+      footer("Quick answers right here. Each one has a 📱 button to the full tool.\nចម្លើយរហ័សនៅទីនេះ។ ចុច 📱 ដើម្បីបើកឧបករណ៍ពេញលេញ។"),
+    ),
     keyboard: [
       [{ text: "💱 Exchange rates", callback_data: "fx" }, { text: "💵 Riel cash notes", callback_data: "p:cash" }],
       [{ text: "🎉 Public holidays", callback_data: "hol:0" }, { text: "🕐 Time in Khmer", callback_data: "time:now" }],
@@ -96,6 +113,7 @@ async function mefRates(): Promise<MefCurrencyRate[] | null> {
 }
 
 const RATE_SOURCE = "<i>Official exchange rates from the Ministry of Economy and Finance (data.mef.gov.kh). For guidance; banks and money changers use their own rates.</i>";
+const RATE_SOURCE_RICH = footer(`Official exchange rates from the <a href="${attr(MEF_EXCHANGE_SOURCE)}">Ministry of Economy and Finance</a> open data. For guidance; banks and money changers use their own rates.`);
 const FX_UNAVAILABLE: OutMessage = {
   text: "💱 <b><u>Exchange rates</u></b>\n" + quote("The official rate service did not answer. Please try again in a minute.\nសេវាអត្រាប្តូរប្រាក់មិនឆ្លើយតប។ សូមព្យាយាមម្តងទៀត។"),
   keyboard: [[{ text: "🔄 Try again", callback_data: "fx" }, app("📱 Full converter", toolUrl("riel-usd"))], MENU_ROW],
@@ -113,6 +131,14 @@ export async function fxView(): Promise<OutMessage> {
       table([["1 unit", "Average (KHR)"], ...pick.map((r) => [r.code, formatNumber(r.average)] as [string, string])]),
       RATE_SOURCE,
     ].filter(Boolean).join("\n"),
+    rich: rich(
+      heading("💱 Exchange rates · អត្រាប្តូរប្រាក់"),
+      richTable(
+        pick.map((r) => [`<b>${h(r.code)}</b>`, String(r.unit), formatNumber(r.bid), formatNumber(r.ask), `<b>${formatNumber(r.average)}</b>`]),
+        { head: ["Currency", "Unit", "Buy (KHR)", "Sell (KHR)", "Average"], caption: valid ? `Valid ${h(valid)}` : undefined },
+      ),
+      RATE_SOURCE_RICH,
+    ),
     keyboard: [
       [{ text: "USD → KHR", callback_data: "fxc:USD" }, { text: "KHR → USD", callback_data: "fxc:KHR" }],
       [app("📱 Full converter", toolUrl("riel-usd"))],
@@ -135,6 +161,16 @@ async function fxConvertView(from: "USD" | "KHR", input: string): Promise<OutMes
       table([["Rate", `1 USD = ${formatNumber(usd.average)} KHR`], ["Date", usd.validDate ?? "today"]]),
       RATE_SOURCE,
     ].join("\n"),
+    rich: rich(
+      heading(`💱 ${from === "USD" ? `$${formatNumber(amount)}` : `${fmtInt(amount)} ៛`}`),
+      richQuote(`<b>= ${from === "USD" ? `${fmtInt(out)} ៛` : `$${out.toFixed(2)}`}</b>`),
+      richTable([
+        ["Rate · អត្រា", `1 USD = ${formatNumber(usd.average)} KHR`],
+        ["Date · កាលបរិច្ឆេទ", h(usd.validDate ?? "today")],
+      ]),
+      copyRow("📋 Copy · ចម្លង", from === "USD" ? `${fmtInt(out)} ៛` : `$${out.toFixed(2)}`),
+      RATE_SOURCE_RICH,
+    ),
     keyboard: [
       [{ text: "↔ Another amount", callback_data: `fxc:${from}` }, { text: "⇄ Swap", callback_data: `fxc:${from === "USD" ? "KHR" : "USD"}` }],
       ...(from === "USD" ? [[{ text: "💵 Notes for this amount", callback_data: `cash:khr:${Math.round(out)}` }]] : []),
@@ -159,6 +195,18 @@ export function cashView(input: string, currency: "khr" | "usd"): OutMessage {
       `<b>${rows.reduce((n, r) => n + r.count, 0)}</b> notes${remainder ? ` · <i>${fmtInt(remainder)} ${sym} left over (smaller than the smallest note)</i>` : ""}`,
       "<i>Fewest notes, from commonly used note values (not an official list).</i>",
     ].join("\n"),
+    rich: rich(
+      heading(`💵 ${fmtInt(amount)} ${sym} · ${currency === "khr" ? "ក្រដាសប្រាក់រៀល" : "ក្រដាសប្រាក់ដុល្លារ"}`),
+      richTable(
+        [
+          ...rows.map((r) => [`${fmtInt(r.denom)} ${sym}`, `× ${r.count}`, `${fmtInt(r.denom * r.count)} ${sym}`]),
+          ["<b>Total · សរុប</b>", `<b>${rows.reduce((n, r) => n + r.count, 0)}</b>`, `<b>${fmtInt(amount - remainder)} ${sym}</b>`],
+        ],
+        { head: ["Note · ក្រដាស", "Count · ចំនួន", "Subtotal"] },
+      ),
+      remainder > 0 && para(`<i>${fmtInt(remainder)} ${sym} left over (smaller than the smallest note).</i>`),
+      footer("Fewest notes, from commonly used note values (not an official list)."),
+    ),
     keyboard: [
       [{ text: currency === "khr" ? "Show in $ notes" : "Show in ៛ notes", callback_data: `cash:${currency === "khr" ? "usd" : "khr"}:${Math.round(amount)}` }, { text: "💵 Another amount", callback_data: "p:cash" }],
       [app("📱 Cash counter", toolUrl("khmer-cash-counter")), app("📱 Mixed change", toolUrl("khmer-mixed-change"))],
@@ -188,6 +236,20 @@ export function holidaysView(page: number, today: string): OutMessage {
       RULE,
       "<i>2026 dates are the official list; 2027 dates are provisional until the government announces them. Check a current announcement before planning.</i>",
     ].join("\n"),
+    rich: rich(
+      heading("🎉 Upcoming public holidays · ថ្ងៃឈប់សម្រាកសាធារណៈ"),
+      shown.length
+        ? richTable(
+            shown.map((x) => {
+              const n = days(x.date);
+              const when = n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+              return [`<code>${x.date}</code>`, `<b>${h(x.nameKm)}</b> · ${h(x.name)}${x.year === 2027 ? " · <i>provisional</i>" : ""}`, when];
+            }),
+            { head: ["Date", "Holiday · ថ្ងៃឈប់សម្រាក", "When"], caption: `Page ${p + 1} of ${pages}` },
+          )
+        : richQuote("No more holidays in the list. · គ្មានថ្ងៃឈប់សម្រាកទៀតទេ។"),
+      footer("2026 dates are the official list; 2027 dates are provisional until the government announces them. Check a current announcement before planning."),
+    ),
     keyboard: [
       [...(p > 0 ? [{ text: "◀ Earlier", callback_data: `hol:${p - 1}` }] : []), ...(p < pages - 1 ? [{ text: "Later ▶", callback_data: `hol:${p + 1}` }] : [])],
       [app("📱 Full holiday list", toolUrl("cambodia-public-holidays")), app("📱 Working days", toolUrl("cambodia-working-days"))],
@@ -207,6 +269,15 @@ export function timeView(h24: number, m: number): OutMessage {
       quote(`<b>${h(khmerTimePhrase(hh, m))}</b>\n<i>${h(khmerTimePhraseWords(hh, m))}</i>`),
       "<i>Day-part words follow common usage and can vary by region.</i>",
     ].join("\n"),
+    rich: rich(
+      heading(`🕐 ${clock} · ម៉ោងជាភាសាខ្មែរ`),
+      richTable([
+        ["Clock · ម៉ោង", `<code>${clock}</code>`],
+        ["Khmer · ខ្មែរ", `<b>${h(khmerTimePhrase(hh, m))}</b>`],
+        ["In words · ជាពាក្យ", `<i>${h(khmerTimePhraseWords(hh, m))}</i>`],
+      ]),
+      footer("Day-part words follow common usage and can vary by region."),
+    ),
     keyboard: [
       [{ text: "◀ 1 h", callback_data: `time:${(hh + 23) % 24}:${m}` }, { text: "Now", callback_data: "time:now" }, { text: "1 h ▶", callback_data: `time:${(hh + 1) % 24}:${m}` }],
       [{ text: "🕐 Type a time", callback_data: "p:time" }, app("📱 Full tool", toolUrl("khmer-time-in-words"))],
@@ -228,6 +299,13 @@ export function passwordView(length: number, set: keyof typeof PASSWORD_SETS): O
       `<pre>${h(pw)}</pre>`,
       `<i>${len} characters, ${setName}. Tap the box to copy. Made just now and not stored; delete this message after you save it.</i>`,
     ].join("\n"),
+    rich: rich(
+      heading("🔐 New password · ពាក្យសម្ងាត់ថ្មី"),
+      `<pre>${h(pw)}</pre>`,
+      copyRow("📋 Copy password · ចម្លង", pw),
+      richTable([["Length · ប្រវែង", String(len)], ["Characters · តួអក្សរ", setName]]),
+      footer("Made just now and not stored; delete this message after you save it."),
+    ),
     keyboard: [
       lenRow,
       [
@@ -248,6 +326,11 @@ export function calcView(input: string): OutMessage {
   if (result === null) return { text: "I couldn't read that sum. Try e.g. 12 * (3 + 4) or 15% * 200.\nសូមវាយលំហាត់ដូចជា 12 * (3 + 4)។", forceReply: "e.g. 12 * (3 + 4)" };
   return {
     text: ["🧮 <b><u>Calculator</u></b>", `<pre>${h(input.trim().slice(0, 120))}\n= ${h(formatNumber(result))}</pre>`].join("\n"),
+    rich: rich(
+      heading("🧮 Calculator · គណនា"),
+      richTable([["Sum · លំហាត់", `<code>${h(input.trim().slice(0, 120))}</code>`], ["Result · លទ្ធផល", `<b>${h(formatNumber(result))}</b>`]]),
+      copyRow("📋 Copy result · ចម្លង", formatNumber(result)),
+    ),
     keyboard: [
       [{ text: "🧮 Another sum", callback_data: "p:calc" }, app("📱 Calculation notebook", toolUrl("calculation-notebook"))],
       MENU_ROW,
@@ -295,6 +378,11 @@ function unitResultView(group: string, from: string, to: string, input: string):
   const label = (id: string) => g.units.find((u) => u.id === id)?.label ?? id;
   return {
     text: [`📏 <b><u>${h(g.label)}</u></b>`, quote(`${h(formatNumber(value))} ${h(label(from))}\n= <b>${h(formatNumber(out))} ${h(label(to))}</b>`)].join("\n"),
+    rich: rich(
+      heading(`📏 ${h(g.label)} · ${h(g.labelKm)}`),
+      richTable([[`${h(formatNumber(value))} ${h(label(from))}`, "→", `<b>${h(formatNumber(out))} ${h(label(to))}</b>`]], { head: ["From · ពី", "", "To · ទៅ"] }),
+      copyRow("📋 Copy · ចម្លង", formatNumber(out)),
+    ),
     keyboard: [
       [{ text: "↔ Another value", callback_data: `uq:${group}:${from}:${to}` }, { text: "⇄ Swap", callback_data: `uq:${group}:${to}:${from}` }],
       [{ text: "📏 Other units", callback_data: `u:${group}` }, app("📱 Full converter", toolUrl("unit-converter"))],
@@ -323,6 +411,14 @@ export function plusCodeView(lat: number, lng: number): OutMessage {
       table([["Latitude", lat.toFixed(6)], ["Longitude", lng.toFixed(6)]]),
       "<i>A Plus Code works like a street address anywhere. Share it, or paste it into Google Maps.</i>",
     ].join("\n"),
+    rich: rich(
+      heading("📍 Plus Code"),
+      `<pre>${h(code)}</pre>`,
+      copyRow("📋 Copy Plus Code · ចម្លង", code),
+      `<tg-map lat="${lat.toFixed(6)}" long="${lng.toFixed(6)}" zoom="16"/>`,
+      richTable([["Latitude", lat.toFixed(6)], ["Longitude", lng.toFixed(6)]]),
+      footer("A Plus Code works like a street address anywhere. Share it, or paste it into Google Maps."),
+    ),
     keyboard: [[{ text: "🗺 Open in Maps", url: map }, app("📱 Plus Code tool", toolUrl("plus-code-converter"))], MENU_ROW],
   };
 }
