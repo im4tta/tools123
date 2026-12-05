@@ -19,6 +19,11 @@ test("calculator: precedence, brackets, percent, Khmer digits, rejects junk", ()
 
 test("looksLikeSum spots sums only", () => {
   assert.ok(looksLikeSum("12 * 3"));
+  assert.ok(looksLikeSum("15% * 200"));
+  assert.ok(looksLikeSum("(2+3)*4"));
+  assert.ok(looksLikeSum("200 + 10%"));
+  assert.ok(looksLikeSum("15%"));
+  assert.ok(looksLikeSum("១០ × ៣"));
   assert.ok(!looksLikeSum("1250000"));
   assert.ok(!looksLikeSum("merge pdf"));
   assert.equal(formatNumber(0.1 + 0.2), "0.3");

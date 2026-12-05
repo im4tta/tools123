@@ -221,7 +221,8 @@ export function calculate(input: string): number | null {
 
 /** True when text looks like a sum rather than a plain number or a word (has an operator between digits). */
 export function looksLikeSum(text: string): boolean {
-  return /\d\s*[-+×xX*÷/^%]\s*[\d(.]|^\s*\(/.test(text.replace(/[០-៩]/g, "0")) && calculate(text) !== null;
+  // A digit (optionally followed by % or a closing bracket), an operator, then a number or bracket: "15% * 200", "(2+3)*4".
+  return /\d%?\)*\s*[-+×xX*÷/^]\s*[\d(.]|^\s*\(|\d\s*%\s*$/.test(text.replace(/[០-៩]/g, "0")) && calculate(text) !== null;
 }
 
 /** Up to 10 significant digits, without float noise (0.1 + 0.2 -> 0.3). */
