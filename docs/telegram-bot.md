@@ -45,3 +45,14 @@ Each message is one short function call with a few KB of text (a QR image is abo
 ## Profile picture
 
 `docs/telegram-bot-avatar.png` (640×640, the site's gold "123" with ប្រអប់ឧបករណ៍). In Telegram, open @BotFather, send `/setuserpic`, choose the bot and send that image as a photo.
+
+## Smart search (no AI)
+
+Free text is understood without an AI service (`lib/telegram/smart.ts`, with tests):
+
+- Question words, filler words and plurals are ignored, everyday words map to tool words ("photo smaller" → compress or resize), one-letter typos are forgiven, and Khmer questions typed without spaces are understood.
+- Requests answered directly: `100 usd to khr`, `5 ft to cm`, `30 c to f`, `15% of 200`, `bmi 70 175`, `loan 10000 8% 3 years`.
+
+## Saving files from the Mini App
+
+A Telegram web view cannot download files. Inside the Mini App every tool's save or download button sends the file to the user's chat with the bot instead (`app/api/telegram/webapp/file/route.ts`, up to 4 MB). Images go as documents, so they keep full quality. Only valid Mini App users are accepted, and files are passed straight to Telegram, not stored.

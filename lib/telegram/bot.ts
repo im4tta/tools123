@@ -14,7 +14,8 @@ import { toolHref } from "@/lib/toolRoutes";
 import { RULE, cambodiaDay, copyRow, details, escapeHtml as h, findTools, footer, heading, looksLikeSum, para, parseCommand, parseWholeNumber, quote, recentTools, rich, richQuote, richTable, table } from "@/lib/telegram/core";
 import { gridToPng } from "@/lib/telegram/png";
 import { asUrlButtons, type InlineButton, type Keyboard, type OutMessage } from "@/lib/telegram/api";
-import { answerExtraPrompt, calcView, cashView, extraButton, extraPrompt, fxView, holidaysView, locationAsk, moreToolsView, passwordView, timeView, unitGroupsView } from "@/lib/telegram/extra";
+import { answerExtraPrompt, bmiView, calcView, cashView, extraButton, extraPrompt, fxConvertView, fxView, holidaysView, loanView, locationAsk, moreToolsView, passwordView, timeView, unitGroupsView, unitResultView } from "@/lib/telegram/extra";
+import { parseRequest, smartFindTools } from "@/lib/telegram/smart";
 
 const PAGE = 8;
 const GROUP_INDEX = new Map(HUB_GROUPS.map((g, i) => [g, i]));
@@ -506,6 +507,8 @@ export async function replyToText(text: string, replyToText: string | undefined,
   const digits = parseWholeNumber(text);
   if (digits) return msg(numberView(digits));
   if (looksLikeSum(text)) return msg(calcView(text));
+  const direct = await answerRequest(text);
+  if (direct) return msg(direct);
   return msg(smartView(text));
 }
 
@@ -518,10 +521,30 @@ function routeKind(kind: PromptKind, text: string): BotReply {
 }
 
 /** Free text: the best glossary term (if the text names one) plus matching tools, all as buttons. */
+/** Requests the bot can answer itself: "100 usd to khr", "5 ft to cm", "15% of 200", "bmi 70 175", "loan 10000 8% 3 years". */
+async function answerRequest(text: string): Promise<OutMessage | null> {
+  const r = parseRequest(text);
+  if (!r) return null;
+  switch (r.kind) {
+    case "fx":
+      return fxConvertView(r.from, String(r.amount));
+    case "unit":
+      return unitResultView(r.group, r.from, r.to, String(r.value));
+    case "percentOf":
+      return calcView(`${r.percent}% * ${r.amount}`);
+    case "bmi":
+      return bmiView(r.kg, r.cm);
+    case "loan":
+      return loanView(r.principal, r.ratePct, r.years);
+  }
+}
+
 export function smartView(text: string): OutMessage {
   const term = searchGroups(HUB_GROUPS, text, undefined, 1)[0];
   const exactTerm = term && term.key === text.trim().toLowerCase() ? term : undefined;
-  const tools = findTools(TOOLS, text, exactTerm ? 4 : 6);
+  const exact = findTools(TOOLS, text, exactTerm ? 4 : 6);
+  // Questions in everyday words ("how do I make my photo smaller") rarely match a title word for word.
+  const tools = exact.length ? exact : smartFindTools(TOOLS, text, exactTerm ? 4 : 6);
   if (exactTerm && tools.length === 0) return termView(exactTerm);
   const extra: Keyboard = term ? [[{ text: clip(`📖 Glossary: ${term.title}`, 60), callback_data: `t:${GROUP_INDEX.get(term)}` }]] : [];
   return toolListView(`🔎 <b>${h(clip(text, 60))}</b>`, tools, text, extra);
@@ -596,7 +619,8 @@ export function inlineResults(query: string, richMode = false): InlineResult[] {
   for (const g of searchGroups(HUB_GROUPS, q, undefined, 5)) {
     out.push(article(`g${GROUP_INDEX.get(g)}`, `📖 ${g.title}`, g.entries.map((e) => e.km).join(" · "), termView(g), richMode));
   }
-  for (const t of findTools(TOOLS, q, 15)) {
+  const toolHits = findTools(TOOLS, q, 15);
+  for (const t of toolHits.length ? toolHits : smartFindTools(TOOLS, q, 10)) {
     out.push(
       article(`t${t.id}`, `🛠 ${t.title}`, t.khmerTitle ?? CATEGORY_META[t.category].label, {
         text: `🛠 <b>${h(toolName(t))}</b>\nFree on 123 Toolbox · ឥតគិតថ្លៃ`,
