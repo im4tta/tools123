@@ -42,16 +42,14 @@ See the full changelog at **[123tool.app/changelog](https://123tool.app/changelo
 
 ## UI at a glance
 
-The home screen is designed for quickly finding and opening a tool:
+The app has four places, reached from the top bar on desktop and the bottom tab bar on phones:
 
-1. **Header controls** — switch list/graph view, choose KH/EN/BI, change theme, and open search.
-2. **Category navigation** — filter tools by category while keeping search and view controls available.
-3. **Search and command palette** — find tools by title, Khmer title, category, or keywords.
-4. **Favorites and collections** — star a tool as a favorite or place it into named collections; both are managed from the tool header and grouped on the home grid.
-5. **Recent tools** — revisit recently opened tools.
-6. **List view** — browse compact tool cards grouped by category.
-7. **Graph view** — explore category-to-tool relationships visually; selected tools receive an animated highlight.
-8. **Direct tool pages** — every tool has a shareable URL with a fixed header and scroll-to-top control.
+1. **Home** — one "What do you need to do?" box that searches tools, detects sums and pasted data, and suggests the best matches; then **Continue** (recent tools), **Favorites**, the seven **shelves**, and **Added this week**.
+2. **Explore** (`/explore`) — every tool on seven shelves (Khmer & Text, Documents & Office, Images/Media & Design, Numbers/Time & Science, Code/Network & Security, Places/Knowledge & Family, Fun & Games), split by category, with a filter, workspace presets, an A–Z list and the interactive **graph view**. Old `/#cat-<category>` links redirect to `/explore#cat-<category>`.
+3. **Shelf** (`/shelf`) — favorites, named collections, recently and most used tools, all kept in this browser.
+4. **Me** — settings: theme, accent colour (royal blue by default; Classic gold and Cambodian-place accents remain), language, saved data, About, Changelog, Acknowledgements and Privacy.
+5. **Ask** — the command palette (⌘K, `/`, or the raised button in the phone tab bar) finds tools, runs quick calculations, and performs actions such as switching language or theme.
+6. **Direct tool pages** — every tool has a shareable URL with a fixed header, a shelf breadcrumb, and on phones a **Result** button that jumps to the output panel when it is off screen.
 
 ### Language behavior
 

@@ -49,3 +49,32 @@ test("short words must start a word", () => {
   const extra = [...tools, { id: "iqr", title: "Quartile Analyzer", keywords: ["iqr"], category: "math" }];
   assert.deepEqual(findTools(extra, "qr").map((t) => t.id), ["qr"]);
 });
+
+test("rich helpers build Telegram rich HTML and escape attributes", async () => {
+  const { richTable, details, copyRow, rich, richQuote } = await import("../lib/telegram/core.ts");
+  assert.equal(
+    richTable([["a", "<b>1</b>"]], { head: ["K", "V"], caption: "Cap" }),
+    "<table bordered striped compact><caption>Cap</caption><tr><th>K</th><th>V</th></tr><tr><td>a</td><td><b>1</b></td></tr></table>",
+  );
+  assert.equal(details("S", "B", true), "<details open><summary>S</summary>B</details>");
+  assert.equal(richQuote("a\nb", { expandable: true, cite: "X" }), "<blockquote expandable>a<br>b<cite>X</cite></blockquote>");
+  assert.match(copyRow("Copy", 'a"<b>'), /text="a&quot;&lt;b&gt;"/);
+  assert.equal(rich("a", false, null, "b"), "ab");
+});
+
+test("verifyInitData accepts Telegram's hash and rejects tampering or old data", async () => {
+  const { createHmac } = await import("node:crypto");
+  const { verifyInitData } = await import("../lib/telegram/webapp.ts");
+  const token = "123:ABC";
+  const now = Date.UTC(2026, 11, 4);
+  const fields = { auth_date: String(now / 1000 - 60), query_id: "q1", user: JSON.stringify({ id: 42, first_name: "A" }) };
+  const check = Object.entries(fields).map(([k, v]) => `${k}=${v}`).sort().join("\n");
+  const secret = createHmac("sha256", "WebAppData").update(token).digest();
+  const hash = createHmac("sha256", secret).update(check).digest("hex");
+  const initData = new URLSearchParams({ ...fields, hash }).toString();
+  assert.equal(verifyInitData(initData, token, 3600, now)?.id, 42);
+  assert.equal(verifyInitData(initData.replace("q1", "q2"), token, 3600, now), null);
+  assert.equal(verifyInitData(initData, "123:XYZ", 3600, now), null);
+  assert.equal(verifyInitData(initData, token, 30, now), null);
+  assert.equal(verifyInitData("", token), null);
+});

@@ -4,3 +4,6 @@
  * every page, does not import the palette or the tool registry just for the name.
  */
 export const OPEN_SEARCH_EVENT = "tools123:open-search";
+
+/** Cancelable event dispatched on `document` to open the page's settings sheet (the "Me" tab). */
+export const OPEN_SETTINGS_EVENT = "tools123:open-settings";

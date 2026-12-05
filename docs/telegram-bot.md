@@ -5,14 +5,18 @@ The bot runs inside this Next.js app on Vercel. It needs no separate server and 
 - Webhook: `app/api/telegram/route.ts`
 - Setup: `app/api/telegram/setup/route.ts`
 - Daily channel post: `app/api/telegram/daily/route.ts`, run by Vercel Cron (`vercel.json`) at 01:00 UTC (08:00 in Cambodia)
-- Logic: `lib/telegram/` (`bot.ts` holds menus and flows, `core.ts` search and parsing with tests, `png.ts` QR images, `api.ts` the Telegram client)
+- Mini App server route: `app/api/telegram/webapp/route.ts` ("Send result to chat")
+- Logic: `lib/telegram/` (`bot.ts` holds menus and flows, `extra.ts` the More tools menu, `core.ts` search, parsing and Rich Message helpers with tests, `webapp.ts` Mini App init-data check, `png.ts` QR images, `api.ts` the Telegram client)
+- Mini App in the site: `components/TelegramMiniApp.tsx`
+- Optional Telegram Serverless endpoints: `telegram-serverless/` (see its README)
 
 ## What it does
 
 - **Menu with buttons:** Find a tool, Browse by category, Glossary term, Word of the day, Number → Khmer words, Khmer date, QR code, New tools and Tool of the day.
 - **Typing anything:** a number gives its Khmer words, a known term gives its glossary entry, and anything else lists matching tools as buttons. In groups, the bot answers only commands.
 - **🧰 More tools menu (`/more`):** official MEF exchange rates with USD ⇄ KHR conversion (`/fx`), riel or dollar notes for an amount (`/cash`), upcoming public holidays (`/holidays`), the time in Khmer (`/time`), a calculator (`/calc`, or just type a sum), a unit converter (`/units`), a password generator (`/password`), a Plus Code from a shared location (`/location`), and dice, coin and random number.
-- **Mini App:** tool buttons open the full site inside Telegram, and an "Open app" button sits beside the message box.
+- **Rich replies:** answers are sent as [Rich Messages](https://core.telegram.org/bots/api#rich-html-style) (`sendRichMessage`): real tables (exchange rates, riel notes, holidays, glossary sources, dates), collapsible sections (glossary definitions, the command list) and copy buttons (passwords, Plus Codes, results). Every reply also has a plain-text version, sent automatically if Telegram refuses the rich one; set `TELEGRAM_RICH_MESSAGES=off` to send plain text only. Questions the bot asks (force reply) stay plain.
+- **Mini App:** tool buttons open the full site inside Telegram, and an "Open app" button sits beside the message box. Inside Telegram the site uses Telegram's own Back button and colours, and on a tool page with a result Telegram's bottom button **Send result to chat** shares the result (as a rich message with a link back to the tool) to any chat the user picks.
 - **Inline mode:** typing `@BotName watershed` in any chat shares a term or tool card.
 - **Channel:** a daily post with the word of the day, the tool of the day and any tools added since yesterday.
 - **Privacy:** nothing users send is stored. Glossary answers name their source and say they are not official translations.
@@ -27,7 +31,12 @@ The bot runs inside this Next.js app on Vercel. It needs no separate server and 
    - `TELEGRAM_WEBHOOK_SECRET`: a long random string (letters, digits, `_` and `-` only, up to 256 characters)
    - `TELEGRAM_CHANNEL_ID`: e.g. `@your_channel` (optional)
    - `CRON_SECRET`: another long random string. Vercel sends it to the daily route automatically.
-5. Redeploy, then open `https://123tool.app/api/telegram/setup?key=<TELEGRAM_WEBHOOK_SECRET>` once. It registers the webhook, the command list and the bot's description. Run it again after changing commands.
+5. Optional: `TELEGRAM_BOT_USERNAME` (without @) for the channel post's "Open the bot" link.
+6. Redeploy, then open `https://123tool.app/api/telegram/setup?key=<TELEGRAM_WEBHOOK_SECRET>` once. It registers the webhook, the command list and the bot's description. Run it again after changing commands.
+
+## Telegram Serverless (optional)
+
+`telegram-serverless/` is a [Telegram Serverless](https://core.telegram.org/bots/serverless) project with the Mini App's `shareResult` endpoint. It has no update handlers on purpose: Serverless manages the webhook from deployed handlers, which would take the bot away from Vercel. Its README covers enabling it in @BotFather, the CLI token and the webhook check.
 
 ## Cost on the Vercel free plan
 

@@ -91,6 +91,50 @@ export function quote(html: string, collapsed = false): string {
 /** A divider line that renders the same width on phones. */
 export const RULE = "┈┈┈┈┈┈┈┈┈┈┈┈┈┈";
 
+/* ------------------------------------------------------------------ Rich Messages (Bot API sendRichMessage, HTML) */
+// Rich messages have real tables, headings, collapsible sections and in-message buttons
+// (https://core.telegram.org/bots/api#rich-html-style). Every view keeps its plain `text` too: the bot falls back to it
+// when a client or chat cannot take a rich message. All arguments marked "html" must already be escaped.
+
+/** Text for an HTML attribute value (escapes quotes too). */
+export function attr(text: string): string {
+  return escapeHtml(text).replace(/"/g, "&quot;");
+}
+
+/** Plain-text line breaks become <br>, since rich blocks do not keep raw newlines. */
+const br = (html: string) => html.replace(/\n/g, "<br>");
+
+/** A real table. Cells are html with inline formatting only (no line breaks); `head` becomes the header row. */
+export function richTable(rows: string[][], options: { head?: string[]; caption?: string; compact?: boolean } = {}): string {
+  const head = options.head ? `<tr>${options.head.map((c) => `<th>${c}</th>`).join("")}</tr>` : "";
+  const body = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+  const caption = options.caption ? `<caption>${options.caption}</caption>` : "";
+  return `<table bordered striped${options.compact === false ? "" : " compact"}>${caption}${head}${body}</table>`;
+}
+
+/** A heading block (level 1–6). */
+export const heading = (html: string, level = 2) => `<h${level}>${html}</h${level}>`;
+/** A paragraph block; newlines become line breaks. */
+export const para = (html: string) => `<p>${br(html)}</p>`;
+/** Small print at the end of a message (sources, caveats). */
+export const footer = (html: string) => `<footer>${br(html)}</footer>`;
+/** A rich quote; `expandable` collapses it behind "tap to expand"; `cite` credits it. */
+export function richQuote(html: string, options: { expandable?: boolean; cite?: string } = {}): string {
+  return `<blockquote${options.expandable ? " expandable" : ""}>${br(html)}${options.cite ? `<cite>${options.cite}</cite>` : ""}</blockquote>`;
+}
+/** A collapsible section: the summary shows, the body opens on tap (or starts open). */
+export function details(summary: string, body: string, open = false): string {
+  return `<details${open ? " open" : ""}><summary>${summary}</summary>${body}</details>`;
+}
+/** A bulleted (or numbered) list of html items. */
+export const list = (items: string[], ordered = false) => `<${ordered ? "ol" : "ul"}>${items.map((i) => `<li>${i}</li>`).join("")}</${ordered ? "ol" : "ul"}>`;
+/** A row with a "copy" button that puts `value` on the reader's clipboard (Telegram limits it to 256 characters). */
+export function copyRow(label: string, value: string): string {
+  return `<tg-button-row><tg-button type="copy_text" style="primary" text="${attr(value.slice(0, 256))}">${escapeHtml(label)}</tg-button></tg-button-row>`;
+}
+/** Joins blocks, skipping empty ones. */
+export const rich = (...blocks: (string | false | null | undefined)[]) => blocks.filter(Boolean).join("");
+
 /* ------------------------------------------------------------------ calculator (no eval) */
 
 /**

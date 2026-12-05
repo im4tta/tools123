@@ -25,6 +25,8 @@ import { DEFAULT_WORKSPACE_PROFILES, type WorkspaceProfile } from "@/lib/workspa
 import type { RelatedTool, ToolRouteTool } from "@/lib/tool-route-data";
 import { ToolPageContext } from "@/components/ui/ToolPageContext";
 import { ShareToolButton } from "@/components/ShareToolButton";
+import { ResultDock } from "@/components/ResultDock";
+import { exploreHref, shelfOfCategory } from "@/lib/shelves";
 
 /**
  * Client half of a tool page. The server passes the tool's registry entry, its related tools and
@@ -91,6 +93,7 @@ export function ToolRouteClient({ tool, related, toolCount, faq }: { tool: ToolR
   const placeholder = <ToolShellPlaceholder title={tool.title} khmerTitle={tool.khmerTitle} description={faq.what.en} descriptionKm={faq.what.km} />;
   const toolPage = useMemo(() => ({ residency: tool.residency }), [tool.residency]);
   const khmerTitle = tool.khmerTitle ?? tool.title;
+  const shelf = shelfOfCategory(tool.category);
   const localizedTitle = mode === "en" ? tool.title : mode === "km" ? khmerTitle : `${tool.title} — ${khmerTitle}`;
 
   return (
@@ -145,25 +148,35 @@ export function ToolRouteClient({ tool, related, toolCount, faq }: { tool: ToolR
       </header>
       {/* The placeholder is server-rendered (title + summary visible in the first HTML) and stays
           until the tool's own chunk has loaded, so the page neither flashes nor jumps. */}
-      <nav aria-label={t("Breadcrumb", "ផ្លូវរុករក")} className="mx-auto mb-5 hidden w-full max-w-6xl text-sm sm:block">
+      <nav aria-label={t("Breadcrumb", "ផ្លូវរុករក")} className="mx-auto mb-5 w-full max-w-6xl text-sm">
         <ol className="flex flex-wrap items-center gap-1.5 text-[var(--ink-dim)]">
-          <li><Link href="/" className="hover:text-[var(--ink)] hover:underline">{t("All tools", "ឧបករណ៍ទាំងអស់")}</Link></li>
-          <li aria-hidden><ChevronRight size={14} /></li>
-          <li><Link href={`/#cat-${tool.category}`} className="hover:text-[var(--ink)] hover:underline">{t(tool.categoryLabel, tool.categoryKhmer)}</Link></li>
-          <li aria-hidden><ChevronRight size={14} /></li>
-          <li aria-current="page" className="text-[var(--ink)]">{localizedTitle}</li>
+          <li className="hidden sm:block"><Link href="/explore" className="hover:text-[var(--ink)] hover:underline">{t("Explore", "រុករក")}</Link></li>
+          <li aria-hidden className="hidden sm:block"><ChevronRight size={14} /></li>
+          <li className="flex items-center gap-1.5" style={{ ["--shelf" as string]: shelf.tint }}>
+            <span className="shelf-dot" aria-hidden />
+            <Link href={exploreHref({ shelf: shelf.id })} className="hover:text-[var(--ink)] hover:underline">{t(shelf.label, shelf.khmer)}</Link>
+          </li>
+          {shelf.categories.length > 1 && (
+            <>
+              <li aria-hidden><ChevronRight size={14} /></li>
+              <li><Link href={exploreHref({ category: tool.category })} className="hover:text-[var(--ink)] hover:underline">{t(tool.categoryLabel, tool.categoryKhmer)}</Link></li>
+            </>
+          )}
+          <li aria-hidden className="hidden sm:block"><ChevronRight size={14} /></li>
+          <li aria-current="page" className="hidden text-[var(--ink)] sm:block">{localizedTitle}</li>
         </ol>
       </nav>
       <ToolPageContext.Provider value={toolPage}>
       {/* data-replay-block: session replays show this area as an empty box, so the files, images
           and text people work with never reach a recording (image previews are often data: URLs,
           which a recording would otherwise carry in full). */}
-      <div className="fade-rise" data-replay-block="">
+      <div id="tool-workspace" className="fade-rise" data-replay-block="">
         {toolReady
           ? <ToolErrorBoundary><LazyTool tool={tool} fallback={placeholder} /></ToolErrorBoundary>
           : placeholder}
       </div>
       </ToolPageContext.Provider>
+      <ResultDock rootId="tool-workspace" />
       <ToolFaq tool={tool} faq={faq} />
       {related.length > 0 && (
         <section className="mx-auto mt-10 max-w-6xl">

@@ -3,30 +3,10 @@
 // /api/telegram/setup?key=<TELEGRAM_WEBHOOK_SECRET>.
 import { timingSafeEqual } from "node:crypto";
 import { callTelegram } from "@/lib/telegram/api";
+import { COMMANDS } from "@/lib/telegram/bot";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const COMMANDS = [
-  { command: "menu", description: "Main menu · ម៉ឺនុយ" },
-  { command: "find", description: "Find a tool · រកឧបករណ៍" },
-  { command: "term", description: "Glossary term · ពាក្យបច្ចេកទេស" },
-  { command: "num", description: "Number to Khmer words · លេខជាអក្សរ" },
-  { command: "date", description: "Khmer date today · កាលបរិច្ឆេទខ្មែរ" },
-  { command: "qr", description: "Make a QR code · បង្កើត QR" },
-  { command: "new", description: "New tools this week · ឧបករណ៍ថ្មី" },
-  { command: "today", description: "Word of the day · ពាក្យប្រចាំថ្ងៃ" },
-  { command: "more", description: "More tools · ឧបករណ៍បន្ថែម" },
-  { command: "fx", description: "Exchange rates (MEF) · អត្រាប្តូរប្រាក់" },
-  { command: "cash", description: "Riel notes for an amount · ក្រដាសប្រាក់" },
-  { command: "holidays", description: "Public holidays · ថ្ងៃឈប់សម្រាក" },
-  { command: "time", description: "Time in Khmer · ម៉ោងជាភាសាខ្មែរ" },
-  { command: "calc", description: "Calculator · គណនា" },
-  { command: "units", description: "Unit converter · បំប្លែងឯកតា" },
-  { command: "password", description: "Password generator · ពាក្យសម្ងាត់" },
-  { command: "location", description: "Plus Code for your location · ទីតាំង" },
-  { command: "help", description: "How to use · របៀបប្រើ" },
-];
 
 function keyMatches(given: string): boolean {
   const expected = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";

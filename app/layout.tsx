@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { JetBrains_Mono, Kantumruy_Pro, Manrope, Moul, Playfair_Display, Siemreap, Space_Grotesk } from "next/font/google";
+import { JetBrains_Mono, Kantumruy_Pro, Moul, Playfair_Display, Siemreap, Space_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { DatabuddyProvider } from "@databuddy/sdk/react";
 import "./globals.css";
@@ -12,6 +12,7 @@ import { languageInitScript } from "@/lib/language-init";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { ScrollToBottomButton } from "@/components/ScrollToBottomButton";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { TelegramMiniApp } from "@/components/TelegramMiniApp";
 import { AppRuntime } from "@/components/AppRuntime";
 import { SponsorButton } from "@/components/SponsorButton";
 import { WatermarkToggle } from "@/components/WatermarkToggle";
@@ -30,8 +31,8 @@ const kantumruyPro = Kantumruy_Pro({
   variable: "--font-kantumruy-pro",
   display: "swap",
 });
-// Only the faces needed for the first paint are preloaded: Kantumruy Pro (all text), JetBrains Mono
-// (inputs/outputs) and Manrope (homepage hero — loading it late made the hero re-wrap and jump).
+// Only the faces needed for the first paint are preloaded: Kantumruy Pro (all text) and JetBrains Mono
+// (inputs/outputs).
 // The rest are secondary or fallback faces: they still load as soon as a page uses
 // them, but no longer compete with the page's own resources on every visit (important on mobile).
 const moul = Moul({ weight: "400", subsets: ["khmer", "latin"], variable: "--font-moul", display: "swap", preload: false });
@@ -40,8 +41,6 @@ const siemreap = Siemreap({ weight: "400", subsets: ["khmer"], variable: "--font
 // Not preloaded: it is fetched only on pages that actually render .font-lexicon text.
 const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-playfair", display: "swap", preload: false });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap", preload: false });
-// Manrope — Latin display/UI face for the "aurora" homepage skin (Khmer falls through to Kantumruy Pro).
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
 const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
 
 export const viewport: Viewport = {
@@ -84,7 +83,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${kantumruyPro.variable} ${moul.variable} ${siemreap.variable} ${playfair.variable} ${spaceGrotesk.variable} ${manrope.variable} ${jetBrainsMono.variable}`}
+      className={`${kantumruyPro.variable} ${moul.variable} ${siemreap.variable} ${playfair.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable}`}
     >
       <head>
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -132,6 +131,7 @@ export default function RootLayout({
           <ScrollToTopButton />
           <MobileBottomNav />
           <AppRuntime />
+          <TelegramMiniApp />
           <ShareToast />
           <SponsorAsk />
           <Celebration />
