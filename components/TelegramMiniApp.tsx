@@ -13,7 +13,10 @@ import { toast } from "@/lib/toast";
  * - shows Telegram's own Back button on every page except Home;
  * - on a tool page, once the tool shows a result, shows Telegram's bottom button "Send result to chat", which shares
  *   the result as a message to any chat the user picks (server: app/api/telegram/webapp/route.ts, or the Telegram
- *   Serverless endpoint when NEXT_PUBLIC_TELEGRAM_SERVERLESS is "1").
+ *   Serverless endpoint when NEXT_PUBLIC_TELEGRAM_SERVERLESS is "1");
+ * - catches file downloads (a Telegram web view cannot save files) and has the bot send the file to the user's chat
+ *   instead (server: app/api/telegram/webapp/file/route.ts). This covers every tool, because they all save through an
+ *   <a download> link, whether made by lib/download.ts or by the tool itself.
  */
 
 interface BottomButton {
@@ -49,6 +52,8 @@ declare global {
 }
 
 const SCRIPT_SRC = "https://telegram.org/js/telegram-web-app.js";
+/** Keep in step with app/api/telegram/webapp/file/route.ts (Vercel's request body limit is about 4.5 MB). */
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const SESSION_KEY = "toolbox123:telegram-mini-app";
 
 /** True when this page was opened by Telegram as a Mini App (Telegram adds tgWebApp* to the first URL's hash). */
@@ -114,6 +119,25 @@ function prepareShare(app: TelegramWebApp, input: { title: string; text: string;
     });
 }
 
+/** Uploads a file a tool made; the bot sends it to the user's chat. */
+async function sendFileToChat(app: TelegramWebApp, blob: Blob, filename: string): Promise<"ok" | "too_large" | "failed"> {
+  if (blob.size > MAX_FILE_BYTES) return "too_large";
+  const form = new FormData();
+  form.set("initData", app.initData);
+  form.set("file", blob, filename);
+  form.set("filename", filename);
+  form.set("path", window.location.pathname);
+  form.set("title", document.title.split(/\s[|·—–-]\s/)[0].trim() || "123 Toolbox");
+  try {
+    const res = await fetch("/api/telegram/webapp/file", { method: "POST", body: form });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (data.ok) return "ok";
+    return data.error === "too_large" ? "too_large" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
 export function TelegramMiniApp() {
   const { text: t } = useLanguage();
   const pathname = usePathname();
@@ -174,6 +198,56 @@ export function TelegramMiniApp() {
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-tool-output"] });
     return () => observer.disconnect();
   }, [app, pathname]);
+
+  // Downloads: a Telegram web view cannot save files, so any <a download> a tool clicks (in the page or detached, as
+  // most tools create them) is sent to the user's Telegram chat by the bot instead.
+  useEffect(() => {
+    if (!app) return;
+    const handle = (anchor: HTMLAnchorElement): boolean => {
+      const href = anchor.getAttribute("href") ?? "";
+      if (!anchor.hasAttribute("download") || !/^(blob:|data:)/.test(href)) return false;
+      const filename = anchor.getAttribute("download") || "123toolbox-file";
+      toast(t("Sending the file to your Telegram chat…", "កំពុងផ្ញើឯកសារទៅការជជែក Telegram របស់អ្នក…"), "info");
+      void fetch(href)
+        .then((res) => res.blob())
+        .then((blob) => sendFileToChat(app, blob, filename))
+        .catch(() => "failed" as const)
+        .then((outcome) => {
+          if (outcome === "ok") {
+            app.HapticFeedback?.notificationOccurred("success");
+            toast(t("Sent! Open your chat with the bot to save it.", "បានផ្ញើ! បើកការជជែកជាមួយបូត ដើម្បីរក្សាទុក។"), "success");
+          } else {
+            app.HapticFeedback?.notificationOccurred("error");
+            toast(
+              outcome === "too_large"
+                ? t("This file is over 4 MB, too big to send through the bot. Open the tool in your browser to save it.", "ឯកសារនេះធំជាង ៤ MB មិនអាចផ្ញើតាមបូតបានទេ។ សូមបើកឧបករណ៍ក្នុងកម្មវិធីរុករក ដើម្បីរក្សាទុក។")
+                : t("Could not send the file. Please try again.", "មិនអាចផ្ញើឯកសារបានទេ។ សូមព្យាយាមម្តងទៀត។"),
+              "error",
+            );
+          }
+        });
+      return true;
+    };
+    // Links in the page.
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as Element | null)?.closest?.("a");
+      if (anchor && handle(anchor)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    // Links created in code and clicked without being added to the page.
+    const originalClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function patchedClick(this: HTMLAnchorElement) {
+      if (!this.isConnected && handle(this)) return;
+      originalClick.call(this);
+    };
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      HTMLAnchorElement.prototype.click = originalClick;
+    };
+  }, [app, t]);
 
   // Telegram's bottom button: "Send result to chat".
   useEffect(() => {

@@ -12,6 +12,7 @@ import { encodePlusCode } from "@/lib/open-location-code";
 import { toolUrl } from "@/lib/site";
 import { PASSWORD_SETS, RULE, UNIT_GROUPS, attr, calculate, convertUnit, copyRow, escapeHtml as h, footer, formatNumber, heading, makePassword, para, quote, rich, richQuote, richTable, table } from "@/lib/telegram/core";
 import type { InlineButton, Keyboard, OutMessage } from "@/lib/telegram/api";
+import { bmiOf, monthlyPayment } from "@/lib/telegram/smart";
 
 const MENU_ROW: InlineButton[] = [{ text: "🧰 More tools", callback_data: "m2" }, { text: "🏠 Menu", callback_data: "m" }];
 const app = (text: string, url: string): InlineButton => ({ text, web_app: { url } });
@@ -147,7 +148,7 @@ export async function fxView(): Promise<OutMessage> {
   };
 }
 
-async function fxConvertView(from: "USD" | "KHR", input: string): Promise<OutMessage> {
+export async function fxConvertView(from: "USD" | "KHR", input: string): Promise<OutMessage> {
   const amount = calculate(input);
   if (amount === null || amount < 0) return { ...fxPrompt(from, from === "USD" ? "KHR" : "USD"), text: "Please type an amount, e.g. 25. · សូមវាយចំនួនប្រាក់។\n" + fxPrompt(from, from === "USD" ? "KHR" : "USD").text };
   const rates = await mefRates();
@@ -370,7 +371,7 @@ export function unitQuestion(group: string, from: string, to: string): OutMessag
   return unitPrompt(group, from, to);
 }
 
-function unitResultView(group: string, from: string, to: string, input: string): OutMessage {
+export function unitResultView(group: string, from: string, to: string, input: string): OutMessage {
   const value = calculate(input);
   const out = value === null ? null : convertUnit(group, from, to, value);
   if (value === null || out === null) return { ...unitPrompt(group, from, to), text: `Please type a number. · សូមវាយលេខ។\n${unitPrompt(group, from, to).text}` };
@@ -478,4 +479,41 @@ export async function extraButton(data: string, today: string, nowH: number, now
     default:
       return null;
   }
+}
+
+/* ------------------------------------------------------------------ BMI and loan payment (answers to typed requests) */
+
+export function bmiView(kg: number, cm: number): OutMessage {
+  const r = bmiOf(kg, cm);
+  if (!r) return { text: "Type e.g. <code>bmi 70 175</code> (weight in kg, height in cm).", keyboard: [MENU_ROW] };
+  return {
+    text: [
+      "⚖️ <b><u>BMI</u></b>",
+      table([["Weight", `${formatNumber(kg)} kg`], ["Height", `${formatNumber(cm)} cm`], ["BMI", r.bmi.toFixed(1)]]),
+      quote(`<b>${h(r.category)}</b> · <b>${h(r.categoryKm)}</b>`),
+      "<i>World Health Organization adult categories (18.5 / 25 / 30). A guide only; not for children or medical advice.</i>",
+    ].join("\n"),
+    keyboard: [[app("📱 Full BMI tool", toolUrl("bmi-calculator"))], MENU_ROW],
+  };
+}
+
+export function loanView(principal: number, ratePct: number, years: number): OutMessage {
+  const pay = monthlyPayment(principal, ratePct, years);
+  if (!Number.isFinite(pay)) return { text: "Type e.g. <code>loan 10000 8% 3 years</code>.", keyboard: [MENU_ROW] };
+  const months = Math.round(years * 12);
+  return {
+    text: [
+      "🏦 <b><u>Loan payment</u></b>",
+      table([
+        ["Amount", formatNumber(principal)],
+        ["Rate", `${formatNumber(ratePct)}% a year`],
+        ["Term", `${months} months`],
+        ["Monthly", formatNumber(Math.round(pay * 100) / 100)],
+        ["Total paid", formatNumber(Math.round(pay * months * 100) / 100)],
+        ["Interest", formatNumber(Math.round((pay * months - principal) * 100) / 100)],
+      ]),
+      "<i>Equal monthly payments, interest compounded monthly. Banks may add fees or calculate differently.</i>",
+    ].join("\n"),
+    keyboard: [[app("📱 Amortization schedule", toolUrl("loan-amortization")), app("📱 True loan cost", toolUrl("true-loan-cost"))], MENU_ROW],
+  };
 }
