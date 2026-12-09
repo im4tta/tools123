@@ -964,8 +964,6 @@ a.tool-card:focus-visible {
 }
 .composer-go:hover { opacity: 0.88; }
 .composer-go:active { transform: scale(0.94); }
-.composer-go[aria-pressed="true"] { animation: composer-listen 1.2s ease-in-out infinite; }
-@keyframes composer-listen { 50% { transform: scale(0.9); opacity: 0.75; } }
 .composer-card {
   display: flex;
   width: 100%;
@@ -1011,9 +1009,6 @@ a.tool-card:focus-visible {
   .composer-home .composer-pill { padding: 0.5rem; }
   .composer-home .composer-input { font-size: 1.0625rem; }
   .composer-home .composer-menu { top: calc(100% + 0.5rem); bottom: auto; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .composer-go[aria-pressed="true"] { animation: none; }
 }
 .desk-section-title { font-size: 0.8125rem; font-weight: 600; color: var(--ink-dim); }
 .desk-chip {

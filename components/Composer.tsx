@@ -2,49 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, AudioLines, Bookmark, FileText, Image as ImageIcon, Languages, Mic, Music, Plus, Shuffle, Square } from "lucide-react";
+import { ArrowRight, ArrowUp, Bookmark, FileText, Image as ImageIcon, Languages, Music, Plus, Shuffle } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { routeIntent } from "@/lib/domain-router";
 import { intentLabel, parseIntent } from "@/lib/intent-parser";
-import { toast } from "@/lib/toast";
 import { TOOLS } from "@/lib/tools";
 import { exploreHref } from "@/lib/shelves";
 import { toolHref } from "@/lib/toolRoutes";
 
 /**
- * The app's one way in: a floating rounded input with a "+" menu, a mic for dictation and a round go button.
+ * The app's one way in: a floating rounded input with a "+" menu and a round go button.
  * - "live" (Home): it is the page's search box; typing filters the tools below and a detected calculation shows as a
  *   card above the box. On phones it floats at the bottom, above the tab bar; on larger screens it sits in the page.
- * - "launcher" (other pages): tapping it opens the command palette; dictation and the "+" menu go to Home with ?q=.
- * Speech input uses the browser's own speech recognition where it exists (Chrome, Edge, Safari) and is hidden
- * elsewhere. Nothing is recorded or sent by this site.
+ * - "launcher" (other pages): tapping it opens the command palette; the "+" menu goes to Home with ?q=.
  */
-
-interface RecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onend: (() => void) | null;
-  onstart: (() => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-type RecognitionCtor = new () => RecognitionLike;
-
-function recognitionCtor(): RecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: RecognitionCtor;
-    webkitSpeechRecognition?: RecognitionCtor;
-    TelegramWebviewProxy?: unknown;
-  };
-  // In-app browsers (Telegram, Android WebViews) expose the API but have no speech service behind it.
-  if (w.TelegramWebviewProxy || /; wv\)/.test(navigator.userAgent)) return null;
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
 
 /** Quick starts in the "+" menu: a search, or a place in the app. */
 const PLUS_ITEMS = [
@@ -61,20 +32,13 @@ type ComposerProps =
   | { mode: "launcher"; onOpen: () => void; className?: string };
 
 export function Composer(props: ComposerProps) {
-  const { mode: lang, text: t } = useLanguage();
+  const { text: t } = useLanguage();
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const recRef = useRef<RecognitionLike | null>(null);
   const [plusOpen, setPlusOpen] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [canListen, setCanListen] = useState(false);
   const value = props.mode === "live" ? props.value : "";
 
-  // Speech support is only known in the browser; checking after mount keeps server and client markup equal.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setCanListen(Boolean(recognitionCtor())), []);
-  useEffect(() => () => recRef.current?.stop(), []);
   // Close the "+" menu on a tap outside it or on Escape.
   useEffect(() => {
     if (!plusOpen) return;
@@ -101,99 +65,12 @@ export function Composer(props: ComposerProps) {
     } else router.push(`/?q=${encodeURIComponent(q)}`);
   }
 
-  /** The round button: go when there is text; with an empty box it listens (or, without speech input, opens search). */
+  /** The round button: go to the detected tool, or show the matching tools. */
   function submit() {
-    if (!value.trim() && canListen) return listen(true);
     if (props.mode === "launcher") return props.onOpen();
     if (!value.trim()) return inputRef.current?.focus();
     if (route) router.push(route.href);
     else props.onSubmit();
-  }
-
-  /** Dictation (mic) fills the box; asking by voice (round button) also opens the best match when one is found. */
-  function listen(ask = false) {
-    if (listening) {
-      recRef.current?.stop();
-      return;
-    }
-    const Ctor = recognitionCtor();
-    if (!Ctor) return;
-    const rec = new Ctor();
-    rec.lang = lang === "km" ? "km-KH" : "en-US";
-    rec.interimResults = true;
-    rec.continuous = false;
-    let heard = "";
-    rec.onresult = (event) => {
-      heard = Array.from(event.results).map((r) => r[0]?.transcript ?? "").join(" ").trim();
-      if (props.mode === "live") props.onChange(heard);
-    };
-    // Some browsers accept start() but never begin; give up after a few seconds and say so.
-    let started = false;
-    const watchdog = window.setTimeout(() => {
-      if (started || recRef.current !== rec) return;
-      rec.onend = null;
-      rec.abort();
-      recRef.current = null;
-      setListening(false);
-      toast(speechError(""), "error");
-    }, 6000);
-    rec.onstart = () => {
-      started = true;
-    };
-    rec.onend = () => {
-      window.clearTimeout(watchdog);
-      setListening(false);
-      recRef.current = null;
-      if (!heard) return;
-      const match = ask ? routeIntent(parseIntent(heard), heard) : null;
-      if (match) router.push(match.href);
-      else if (props.mode === "launcher") router.push(`/?q=${encodeURIComponent(heard)}`);
-    };
-    rec.onerror = (event) => {
-      window.clearTimeout(watchdog);
-      setListening(false);
-      if (event.error !== "aborted") toast(speechError(event.error), "error");
-    };
-    recRef.current = rec;
-    setListening(true);
-    try {
-      rec.start();
-    } catch {
-      window.clearTimeout(watchdog);
-      setListening(false);
-      recRef.current = null;
-      toast(speechError(""), "error");
-    }
-  }
-
-  /** Says why voice input stopped, using the browser's SpeechRecognition error codes. */
-  function speechError(code: string): string {
-    switch (code) {
-      case "not-allowed":
-      case "service-not-allowed":
-        return t(
-          "Microphone access is blocked. Allow it for this site in your browser settings, then try again.",
-          "ការចូលប្រើមីក្រូហ្វូនត្រូវបានរារាំង។ សូមអនុញ្ញាតសម្រាប់គេហទំព័រនេះក្នុងការកំណត់កម្មវិធីរុករក រួចព្យាយាមម្តងទៀត។",
-        );
-      case "no-speech":
-        return t("Didn't hear anything. Tap the mic and speak.", "មិនបានឮអ្វីទេ។ ចុចមីក្រូហ្វូន ហើយនិយាយ។");
-      case "audio-capture":
-        return t("No microphone was found on this device.", "រកមិនឃើញមីក្រូហ្វូននៅលើឧបករណ៍នេះទេ។");
-      case "network":
-        return t(
-          "Voice input needs your browser's online speech service, which couldn't be reached.",
-          "ការបញ្ចូលដោយសំឡេងត្រូវការសេវានិយាយតាមអ៊ីនធឺណិតរបស់កម្មវិធីរុករក ដែលមិនអាចភ្ជាប់បាន។",
-        );
-      case "language-not-supported":
-        return lang === "km"
-          ? t(
-              "This browser can't recognise Khmer speech. Try Chrome, or switch the app to English.",
-              "កម្មវិធីរុករកនេះមិនអាចស្គាល់ការនិយាយភាសាខ្មែរបានទេ។ សូមសាក Chrome ឬប្តូរកម្មវិធីទៅភាសាអង់គ្លេស។",
-            )
-          : t("This browser can't recognise speech in this language.", "កម្មវិធីរុករកនេះមិនអាចស្គាល់ការនិយាយជាភាសានេះបានទេ។");
-      default:
-        return t("Voice input isn't working in this browser. Try Chrome or Safari.", "ការបញ្ចូលដោយសំឡេងមិនដំណើរការក្នុងកម្មវិធីរុករកនេះទេ។ សូមសាក Chrome ឬ Safari។");
-    }
   }
 
   const placeholder = t("Search or calculate…", "ស្វែងរក ឬគណនា…");
@@ -247,31 +124,24 @@ export function Composer(props: ComposerProps) {
             onChange={(event) => props.onChange(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && submit()}
             onFocus={() => setPlusOpen(false)}
-            placeholder={listening ? t("Listening…", "កំពុងស្តាប់…") : placeholder}
+            placeholder={placeholder}
             enterKeyHint="go"
             className="composer-input"
             aria-label={t("Search tools or calculate", "ស្វែងរកឧបករណ៍ ឬគណនា")}
           />
         ) : (
           <button type="button" onClick={props.onOpen} className="composer-input text-left text-[var(--ink-faint)]" aria-label={t("Search tools or calculate", "ស្វែងរកឧបករណ៍ ឬគណនា")}>
-            <span className="block truncate">{listening ? t("Listening…", "កំពុងស្តាប់…") : placeholder}</span>
-          </button>
-        )}
-
-        {canListen && (
-          <button type="button" className="composer-btn" aria-pressed={listening} aria-label={listening ? t("Stop listening", "ឈប់ស្តាប់") : t("Speak", "និយាយ")} onClick={() => listen()}>
-            {listening ? <Square size={16} aria-hidden fill="currentColor" /> : <Mic size={19} aria-hidden />}
+            <span className="block truncate">{placeholder}</span>
           </button>
         )}
 
         <button
           type="button"
           className="composer-go"
-          aria-label={hasText ? t("Go", "ទៅ") : canListen ? t("Ask by voice", "សួរដោយសំឡេង") : t("Search", "ស្វែងរក")}
-          aria-pressed={!hasText && canListen ? listening : undefined}
+          aria-label={hasText ? t("Go", "ទៅ") : t("Search", "ស្វែងរក")}
           onClick={submit}
         >
-          {hasText || !canListen ? <ArrowUp size={19} aria-hidden strokeWidth={2.4} /> : <AudioLines size={19} aria-hidden strokeWidth={2.2} />}
+          <ArrowUp size={19} aria-hidden strokeWidth={2.4} />
         </button>
       </div>
     </div>

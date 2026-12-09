@@ -11,8 +11,10 @@ import { ToolGrid } from "@/components/ToolGrid";
 import { DiscoverySection } from "@/components/DiscoverySection";
 import { preferredScrollBehavior } from "@/lib/use-reduced-motion";
 import { parseIntent } from "@/lib/intent-parser";
+import { searchTools, type SearchDoc } from "@/lib/smart-search";
+import { hasToolBlurb, toolWhatItDoes } from "@/lib/seo";
 import { useLanguage } from "@/components/LanguageProvider";
-import { TOOLS, CATEGORY_META, CATEGORY_ORDER, Category } from "@/lib/tools";
+import { TOOLS, CATEGORY_META, Category } from "@/lib/tools";
 import { LangText } from "@/components/LangText";
 import { toolHref } from "@/lib/toolRoutes";
 import { useLocalStorage, STORAGE_KEYS } from "@/lib/storage";
@@ -151,6 +153,20 @@ function addedThisWeek() {
 /** How many registry tools sit on each shelf (computed once from the registry). */
 const SHELF_COUNTS = new Map(SHELVES.map((shelf) => [shelf.id, TOOLS.filter((tool) => shelf.categories.includes(tool.category)).length]));
 
+/** Search reads the hand-written descriptions and category names too, so "make my photo smaller" finds the optimizer. */
+const SEARCH_OPTIONS = {
+  describe: (doc: SearchDoc) => {
+    const tool = doc as (typeof TOOLS)[number];
+    if (!hasToolBlurb(tool.id)) return undefined;
+    const blurb = toolWhatItDoes(tool);
+    return `${blurb.en} ${blurb.km}`;
+  },
+  categoryText: (category: string) => {
+    const meta = CATEGORY_META[category as Category];
+    return meta ? `${meta.label} ${meta.khmer}` : "";
+  },
+};
+
 export default function Home() {
   const { text: t } = useLanguage();
   const router = useRouter();
@@ -171,6 +187,8 @@ export default function Home() {
   }, [router]);
   const parsedFilter = useMemo(() => parseIntent(filter), [filter]);
   const isCalculationIntent = Boolean(filter.trim() && parsedFilter.toolId && parsedFilter.domain !== "tool" && parsedFilter.domain !== "khmer");
+  // A recognized calculation belongs to its routed calculator, not the tool search.
+  const search = useMemo(() => (isCalculationIntent ? { hits: [] } : searchTools(filter, TOOLS, SEARCH_OPTIONS)), [filter, isCalculationIntent]);
   const [placeIndexReady, setPlaceIndexReady] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -222,8 +240,9 @@ export default function Home() {
     if (!value) return [] as typeof TOOLS;
     if (isCalculationIntent) return [] as typeof TOOLS;
     const ids: string[] = [];
-    const lower = value.toLowerCase();
     const push = (...toolIds: string[]) => ids.push(...toolIds);
+    // A confident search match ("ខ្ញុំចង់បង្កើត CV" → CV builder) leads; the pattern detectors below follow.
+    if ((search.hits[0]?.score ?? 0) >= 30) search.hits.slice(0, 3).forEach(({ tool }) => push(tool.id));
     if (/^eyJ[a-z0-9_-]+\./i.test(value)) push("jwt-decoder", "base64");
     if (/^\s*[-\w]+\s*,\s*[-\w]+(?:\s*\n|$)/.test(value)) push("csv-json", "csv-to-markdown");
     if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(value)) push("dms-converter", "geojson-formatter", "utm-converter");
@@ -254,28 +273,10 @@ export default function Home() {
     try { JSON.parse(value); push("json-formatter", "json-to-typescript", "json-data-converter"); } catch { /* not JSON */ }
     if (/^\s*[{[]/.test(value) && /\}\s*$|\]\s*$/.test(value)) push("json-formatter", "jsonl-validator");
 
-    // Every registered tool participates in ranked suggestions. This makes
-    // Smart Input useful beyond the hand-written detectors above.
-    const tokens = lower.split(/[^a-z0-9\u1780-\u17ff]+/).filter((token) => token.length >= 2);
-    if (tokens.length) {
-      TOOLS.map((tool) => {
-        const fields = [tool.id, tool.title, tool.khmerTitle ?? "", ...tool.keywords].map((field) => field.toLowerCase());
-        let score = 0;
-        if (fields.some((field) => field === lower)) score += 20;
-        if (fields.some((field) => field.includes(lower))) score += 10;
-        for (const token of tokens) {
-          if (fields.some((field) => field === token)) score += 8;
-          else if (fields.some((field) => field.includes(token))) score += 2;
-        }
-        return { tool, score };
-      })
-        .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score || a.tool.title.localeCompare(b.tool.title))
-        .slice(0, 5)
-        .forEach(({ tool }) => push(tool.id));
-    }
+    // Then the best matches from the intent-aware search over every tool.
+    search.hits.slice(0, 5).forEach(({ tool }) => push(tool.id));
     return [...new Set(ids)].map((id) => TOOLS.find((tool) => tool.id === id)).filter(Boolean) as typeof TOOLS;
-  }, [filter, isCalculationIntent, placeIndexReady]);
+  }, [filter, isCalculationIntent, placeIndexReady, search]);
 
 
   const openTool = useCallback((id: string) => router.push(toolHref(id)), [router]);
@@ -285,19 +286,11 @@ export default function Home() {
   );
 
   const filteredByCategory = useMemo(() => {
-    // A recognized calculation belongs to its routed calculator, not the ordinary tool-name filter.
-    const q = isCalculationIntent ? "" : filter.trim().toLowerCase();
     const map = new Map<Category, typeof TOOLS>();
-    if (!q) return map;
-    for (const cat of CATEGORY_ORDER) {
-      const list = TOOLS.filter(
-        (t) => t.category === cat
-          && (t.title.toLowerCase().includes(q) || t.khmerTitle?.toLowerCase().includes(q) || t.keywords.some((k) => k.includes(q)))
-      );
-      if (list.length) map.set(cat, list);
-    }
+    // Categories in the order of their best match, tools in score order within each.
+    for (const { tool } of search.hits) map.set(tool.category, [...(map.get(tool.category) ?? []), tool]);
     return map;
-  }, [filter, isCalculationIntent]);
+  }, [search]);
 
   const byId = useMemo(() => new Map(TOOLS.map((tool) => [tool.id, tool])), []);
   const toTools = useCallback((ids: string[]) => ids.map((id) => byId.get(id)).filter(Boolean) as typeof TOOLS, [byId]);
@@ -349,6 +342,12 @@ export default function Home() {
                   </button>
                 ))}
               </div>
+            )}
+
+            {"corrected" in search && search.corrected && (
+              <p className="mt-3 text-sm text-[var(--ink-dim)]">
+                {t("Showing results for", "បង្ហាញលទ្ធផលសម្រាប់")} <span className="font-semibold text-[var(--ink)]">{search.corrected}</span>
+              </p>
             )}
 
             {smartSuggestions.length > 0 && (
