@@ -42,13 +42,13 @@ See the full changelog at **[123tool.app/changelog](https://123tool.app/changelo
 
 ## UI at a glance
 
-The app has four places, reached from the top bar on desktop and the bottom tab bar on phones:
+The app has four places, reached from the top bar on desktop and the bottom icon tab bar (Home, Explore, Shelf, Me) on phones:
 
-1. **Home** — one "What do you need to do?" box that searches tools, detects sums and pasted data, and suggests the best matches; then **Continue** (recent tools), **Favorites**, the seven **shelves**, and **Added this week**.
+1. **Home** — one "What do you need to do?" composer (a rounded input with **+** for quick starts, a mic for dictation where the browser supports speech input, and a round go button; on phones it floats above the tab bar) that searches tools, detects sums and pasted data, and suggests the best matches; then **Continue** (recent tools), **Favorites**, **Discover** (tool of the day, shared with the Telegram bot; **Surprise me**; and hand-picked **Best tools for…** sets by task, labelled as picks, not popularity), the seven **shelves**, and **Added this week**.
 2. **Explore** (`/explore`) — every tool on seven shelves (Khmer & Text, Documents & Office, Images/Media & Design, Numbers/Time & Science, Code/Network & Security, Places/Knowledge & Family, Fun & Games), split by category, with a filter, workspace presets, an A–Z list and the interactive **graph view**. Old `/#cat-<category>` links redirect to `/explore#cat-<category>`.
-3. **Shelf** (`/shelf`) — favorites, named collections, recently and most used tools, all kept in this browser.
+3. **Shelf** (`/shelf`) — how many tools you have tried, per shelf, with a **Try one** button; favorites, named collections, recently and most used tools, all kept in this browser.
 4. **Me** — settings: theme, accent colour (royal blue by default; Classic gold and Cambodian-place accents remain), language, saved data, About, Changelog, Acknowledgements and Privacy.
-5. **Ask** — the command palette (⌘K, `/`, or the raised button in the phone tab bar) finds tools, runs quick calculations, and performs actions such as switching language or theme.
+5. **Ask** — the command palette (⌘K, `/`, the top bar's search, or the composer on Explore, Shelf and other pages on phones) finds tools, runs quick calculations, and performs actions such as switching language or theme.
 6. **Direct tool pages** — every tool has a shareable URL with a fixed header, a shelf breadcrumb, and on phones a **Result** button that jumps to the output panel when it is off screen.
 
 ### Language behavior

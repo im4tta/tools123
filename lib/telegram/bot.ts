@@ -13,6 +13,7 @@ import { BASE_URL, TELEGRAM_BOT_URL, toolUrl } from "@/lib/site";
 import { toolHref } from "@/lib/toolRoutes";
 import { RULE, cambodiaDay, copyRow, details, escapeHtml as h, findTools, footer, heading, looksLikeSum, para, parseCommand, parseWholeNumber, quote, recentTools, rich, richQuote, richTable, table } from "@/lib/telegram/core";
 import { gridToPng } from "@/lib/telegram/png";
+import { toolOfTheDay } from "@/lib/discovery";
 import { asUrlButtons, type InlineButton, type Keyboard, type OutMessage } from "@/lib/telegram/api";
 import { answerExtraPrompt, bmiView, calcView, cashView, extraButton, extraPrompt, fxConvertView, fxView, holidaysView, loanView, locationAsk, moreToolsView, passwordView, timeView, unitGroupsView, unitResultView } from "@/lib/telegram/extra";
 import { parseRequest, smartFindTools } from "@/lib/telegram/smart";
@@ -242,12 +243,8 @@ export function newToolsView(now = new Date()): OutMessage {
   return toolListView("🆕 <b><u>Latest additions</u></b>  ·  <b>ឧបករណ៍ថ្មីៗ</b>", latest);
 }
 
-/** Hand-built tools only (not the generated unit-pair converters), so the daily pick is worth a look. */
-const FEATURABLE = TOOLS.filter((t) => !t.props);
-
-export function toolOfTheDay(now = new Date()): ToolDef {
-  return FEATURABLE[cambodiaDay(now) % FEATURABLE.length];
-}
+/** The tool of the day is shared with the site's Home page (lib/discovery.ts), so both feature the same tool. */
+export { toolOfTheDay };
 
 export function toolOfTheDayView(now = new Date()): OutMessage {
   const t = toolOfTheDay(now);

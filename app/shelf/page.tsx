@@ -13,6 +13,7 @@ import { TOOLS } from "@/lib/tools";
 import { toolHref } from "@/lib/toolRoutes";
 import { useLocalStorage, STORAGE_KEYS, type ToolCollection } from "@/lib/storage";
 import { mostUsedToolIds } from "@/lib/export";
+import { TriedProgress } from "@/components/TriedProgress";
 
 /** Shelf: everything this browser keeps — favorites, collections, recently and most used tools. */
 export default function ShelfPage() {
@@ -58,6 +59,8 @@ export default function ShelfPage() {
             </Link>
           </div>
         )}
+
+        <TriedProgress recents={recents} />
 
         {favoriteTools.length > 0 && (
           <section className="mt-10" aria-labelledby="shelf-favorites">

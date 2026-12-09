@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Star } from "lucide-react";
 import { AppTopNav } from "@/components/AppTopNav";
 import { CommandPalette } from "@/components/CommandPalette";
-import { UniversalInput } from "@/components/UniversalInput";
+import { Composer } from "@/components/Composer";
 import { ToolGrid } from "@/components/ToolGrid";
+import { DiscoverySection } from "@/components/DiscoverySection";
+import { preferredScrollBehavior } from "@/lib/use-reduced-motion";
 import { parseIntent } from "@/lib/intent-parser";
 import { useLanguage } from "@/components/LanguageProvider";
 import { TOOLS, CATEGORY_META, CATEGORY_ORDER, Category } from "@/lib/tools";
@@ -322,9 +324,14 @@ export default function Home() {
                 `វាយ បិទភ្ជាប់ ឬសាកល្បងគណនា។ ឧបករណ៍ឥតគិតថ្លៃ ${toKh(TOTAL)} មុខ ភាគច្រើនដំណើរការលើឧបករណ៍នេះ។`
               )}
             </p>
-            <div className="desk-ask mt-5">
-              <UniversalInput value={filter} onChange={setFilter} />
-            </div>
+            {/* On phones the composer floats at the bottom, above the tab bar; on larger screens it sits here. */}
+            <Composer
+              mode="live"
+              value={filter}
+              onChange={setFilter}
+              onSubmit={() => document.getElementById("tool-results")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" })}
+              className="composer-home mt-5"
+            />
             <div className="mt-3 flex flex-wrap gap-2" aria-label={t("Try a search", "សាកល្បងស្វែងរក")}>
               {chips.map((c) => (
                 <button key={c.q} type="button" className="desk-chip" onClick={() => setFilter(c.q)}>
@@ -357,7 +364,7 @@ export default function Home() {
               {isColdStart ? (
                 <section>
                   <h2 className="desk-section-title mb-2">{t("Start here", "ចាប់ផ្តើមនៅទីនេះ")}</h2>
-                  <ToolGrid tools={starterTools} onSelect={openTool} favorites={favorites} onToggleFavorite={toggleFavorite} singleColumn />
+                  <ToolGrid tools={starterTools} onSelect={openTool} favorites={favorites} onToggleFavorite={toggleFavorite} singleColumn showBlurb />
                 </section>
               ) : (
                 <>
@@ -381,6 +388,8 @@ export default function Home() {
             </aside>
           )}
         </div>
+
+        {!searching && <DiscoverySection favorites={favorites} onToggleFavorite={toggleFavorite} onSelect={openTool} />}
 
         {!searching && (
           <section className="mt-12" aria-labelledby="shelves-title">
