@@ -15,6 +15,7 @@ import { LangText } from "@/components/LangText";
 import { toolHref } from "@/lib/toolRoutes";
 import { useLocalStorage, STORAGE_KEYS } from "@/lib/storage";
 import { SHELVES, exploreHref } from "@/lib/shelves";
+import { TELEGRAM_BOT_URL, TELEGRAM_CHANNEL_URL } from "@/lib/site";
 
 
 const KH_DIGITS = "០១២៣៤៥៦៧៨៩";
@@ -403,6 +404,24 @@ export default function Home() {
                 <span className="shelf-tile-name">{t("Changelog", "បញ្ជីផ្លាស់ប្តូរ")}</span>
                 <span className="shelf-tile-count">{t("Every tool by date", "ឧបករណ៍ទាំងអស់តាមកាលបរិច្ឆេទ")}</span>
               </Link>
+            </div>
+          </section>
+        )}
+
+        {!searching && (
+          <section className="mt-12" aria-labelledby="telegram-title">
+            <h2 id="telegram-title" className="mb-3 font-display text-lg font-semibold text-[var(--ink)]">{t("On Telegram", "នៅលើ Telegram")}</h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <a href={TELEGRAM_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="shelf-tile" style={{ ["--shelf" as string]: "#229ed9" }}>
+                <span className="shelf-dot" aria-hidden />
+                <span className="shelf-tile-name">{t("Channel", "ឆានែល")} · @onetwo3tool</span>
+                <span className="shelf-tile-count">{t("Word of the day, tool of the day and new tools", "ពាក្យប្រចាំថ្ងៃ ឧបករណ៍ប្រចាំថ្ងៃ និងឧបករណ៍ថ្មីៗ")}</span>
+              </a>
+              <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" className="shelf-tile" style={{ ["--shelf" as string]: "#229ed9" }}>
+                <span className="shelf-dot" aria-hidden />
+                <span className="shelf-tile-name">{t("Bot", "បូត")} · @mouypibeibot</span>
+                <span className="shelf-tile-count">{t("Find tools, glossary terms, rates and more in chat", "រកឧបករណ៍ ពាក្យបច្ចេកទេស អត្រាប្តូរប្រាក់ និងច្រើនទៀត ក្នុងការជជែក")}</span>
+              </a>
             </div>
           </section>
         )}

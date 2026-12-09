@@ -9,7 +9,7 @@ import { searchGroups, type HubGroup } from "@/lib/glossary-hub";
 import { termUrl } from "@/lib/glossary-share";
 import { convertModernBanking, convertTraditional, toKhmerNumerals } from "@/lib/khmer-number-words";
 import { formatKhmerLunarDate, formatKhmerSolarDate } from "@/lib/khmer-date";
-import { BASE_URL, toolUrl } from "@/lib/site";
+import { BASE_URL, TELEGRAM_BOT_URL, toolUrl } from "@/lib/site";
 import { toolHref } from "@/lib/toolRoutes";
 import { RULE, cambodiaDay, copyRow, details, escapeHtml as h, findTools, footer, heading, looksLikeSum, para, parseCommand, parseWholeNumber, quote, recentTools, rich, richQuote, richTable, table } from "@/lib/telegram/core";
 import { gridToPng } from "@/lib/telegram/png";
@@ -63,8 +63,8 @@ const TYPE_EXAMPLES: [string, string][] = [
   ["15% * 200", "Calculator · គណនា"],
 ];
 const typeTable = () => richTable(TYPE_EXAMPLES.map(([q, a]) => [`<code>${h(q)}</code>`, a]), { head: ["Type · វាយ", "You get · អ្នកទទួលបាន"] });
-/** t.me link to the bot, from TELEGRAM_BOT_USERNAME (without @); falls back to the site. */
-const BOT_LINK = process.env.TELEGRAM_BOT_USERNAME ? `https://t.me/${process.env.TELEGRAM_BOT_USERNAME.replace(/^@/, "")}` : BASE_URL;
+/** t.me link to the bot, from TELEGRAM_BOT_USERNAME (without @); falls back to the site's bot. */
+const BOT_LINK = process.env.TELEGRAM_BOT_USERNAME ? `https://t.me/${process.env.TELEGRAM_BOT_USERNAME.replace(/^@/, "")}` : TELEGRAM_BOT_URL;
 const glossaryUrl = (g: HubGroup) => termUrl(BASE_URL, toolHref("glossaries"), HUB_SLUGS.get(g.key) ?? "");
 const toolName = (t: ToolDef) => (t.khmerTitle ? `${t.title} · ${t.khmerTitle}` : t.title);
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
