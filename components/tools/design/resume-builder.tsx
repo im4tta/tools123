@@ -1,271 +1,423 @@
 "use client";
-import { ToolShell, Field, TextInput, TextArea, Row } from "@/components/ui/Shell";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Camera, Eraser, FileDown, FileText, Plus, Printer, RotateCcw, Trash2, X } from "lucide-react";
+import { ToolShell, Field, TextInput, TextArea } from "@/components/ui/Shell";
 import { Button } from "@/components/ui/Output";
 import { useToolState } from "@/lib/storage";
 import { useLanguage } from "@/components/LanguageProvider";
-import { ArrowDown, Eraser, Plus, Printer, RotateCcw, Trash2 } from "lucide-react";
-
-type Experience = { id: number; company: string; role: string; start: string; end: string; desc: string };
-type Education = { id: number; school: string; degree: string; year: string };
-type ResumeState = {
-  name: string;
-  title: string;
-  contact: string;
-  summary: string;
-  experience: Experience[];
-  education: Education[];
-  skills: string;
-};
-
-/** Sample content (a made-up person) shown on first visit and restored by "Load example". */
-const EXAMPLE: ResumeState = {
-  name: "Sok Dara",
-  title: "Web Developer",
-  contact: "sok.dara@example.com · +855 12 345 678 · Phnom Penh",
-  summary:
-    "Frontend developer with 4+ years building bilingual web applications for Cambodian businesses, focused on performance and clean UI.",
-  experience: [
-    {
-      id: 1,
-      company: "Digital Khmer Co.",
-      role: "Frontend Developer",
-      start: "2022",
-      end: "",
-      desc: "Built and maintained customer-facing React applications; improved page load speed by 40%.",
-    },
-  ],
-  education: [
-    { id: 1, school: "Royal University of Phnom Penh", degree: "BS in Computer Science", year: "2021" },
-  ],
-  skills: "React, TypeScript, Next.js, Tailwind CSS, Git",
-};
-
-const BLANK: ResumeState = {
-  name: "",
-  title: "",
-  contact: "",
-  summary: "",
-  experience: [{ id: 1, company: "", role: "", start: "", end: "", desc: "" }],
-  education: [{ id: 1, school: "", degree: "", year: "" }],
-  skills: "",
-};
+import { toast } from "@/lib/toast";
+import { recordExport } from "@/lib/export";
+import {
+  ACCENTS, BLANK, DEFAULT_DESIGN, EXAMPLE, FONTS, TEMPLATE_GROUPS, TEMPLATES, nextId, normalizeResume,
+  type Education, type Experience, type FontId, type ResumeData, type ResumeDesign, type TemplateGroup,
+} from "./_resume-data";
+import { A4_HEIGHT, A4_WIDTH, ResumePage, pageCuts } from "./_resume-preview";
 
 /** Writing fields use the reading font; the shared TextArea defaults to monospace. */
 const PROSE = { fontFamily: "inherit" } as const;
 
-const nextId = (arr: { id: number }[]) => arr.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+const chip = (active: boolean) =>
+  `ui-touch inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition ${
+    active ? "border-[var(--gold)] bg-[var(--gold)] text-[var(--on-gold)]" : "border-[var(--ground-line)] text-[var(--ink-dim)] hover:text-[var(--ink)]"
+  }`;
+const ghostBtn =
+  "ui-touch inline-flex items-center gap-1.5 rounded-md border border-[var(--ground-line)] px-3 py-2 text-sm text-[var(--ink-dim)] transition hover:text-[var(--ink)] disabled:opacity-50";
+const iconBtn =
+  "ui-touch flex items-center justify-center rounded-md p-2 text-[var(--ink-dim)] transition hover:bg-[var(--ground)] hover:text-[var(--ink)] disabled:opacity-30";
+
+function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-[var(--ground-line)] bg-[var(--ground-raised)] p-4">
+      <div className="flex items-start gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] text-sm font-semibold text-[var(--on-gold)]">{n}</span>
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-[var(--ink)]">{title}</h3>
+          {hint && <p className="text-xs text-[var(--ink-dim)]">{hint}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The A4 page scaled to its container, with dashed lines where PDF pages will break. */
+function ScaledPage({ data, design, placeholderName, pageRef, label, cutsLabel }: {
+  data: ResumeData; design: ResumeDesign; placeholderName: string; pageRef?: React.RefObject<HTMLDivElement | null>;
+  label: string; cutsLabel?: (page: number) => string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(A4_WIDTH);
+  const [height, setHeight] = useState(A4_HEIGHT);
+  const [cuts, setCuts] = useState<number[]>([]);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const scale = Math.min(1, width / A4_WIDTH);
+  useLayoutEffect(() => {
+    const page = innerRef.current?.firstElementChild as HTMLElement | null;
+    if (!page) return;
+    setHeight(page.offsetHeight);
+    if (cutsLabel) setCuts(pageCuts(page));
+  }, [data, design, scale, cutsLabel]);
+
+  return (
+    <div ref={boxRef} className="w-full" aria-label={label} role="img">
+      <div className="relative overflow-hidden rounded-md shadow-[var(--shadow-elev)] ring-1 ring-black/5" style={{ height: height * scale }}>
+        <div ref={(node) => { innerRef.current = node; if (pageRef) pageRef.current = node?.firstElementChild as HTMLDivElement | null; }} data-resume-scale style={{ width: A4_WIDTH, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+          <ResumePage data={data} design={design} placeholderName={placeholderName} />
+        </div>
+        {cutsLabel && cuts.map((cut, index) => (
+          <div key={cut} className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-[var(--danger)]/60" style={{ top: cut * scale }}>
+            <span className="absolute right-2 top-1 rounded bg-[var(--danger)] px-1.5 py-0.5 text-[10px] font-semibold text-white">{cutsLabel(index + 2)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function ResumeBuilder() {
   const { text: t } = useLanguage();
-  const [state, setState] = useToolState<ResumeState>("resume-builder:state", EXAMPLE);
+  const [saved, setSaved] = useToolState<ResumeData>("resume-builder:state", EXAMPLE);
+  const [design, setDesign] = useToolState<ResumeDesign>("resume-builder:design", DEFAULT_DESIGN);
+  const data = useMemo(() => normalizeResume(saved), [saved]);
+  const setData = (update: (d: ResumeData) => ResumeData) => setSaved((current) => update(normalizeResume(current)));
+  const patch = (p: Partial<ResumeData>) => setData((d) => ({ ...d, ...p }));
+  const patchDesign = (p: Partial<ResumeDesign>) => setDesign((d) => ({ ...DEFAULT_DESIGN, ...d, ...p }));
+  const fullDesign = { ...DEFAULT_DESIGN, ...design };
+  const [view, setView] = useState<"edit" | "preview">("edit");
+  const [group, setGroup] = useState<TemplateGroup | "all">("all");
+  const [busy, setBusy] = useState<"" | "pdf" | "docx">("");
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const placeholderName = t("Your name", "ឈ្មោះរបស់អ្នក");
+  const pageLabel = useMemo(() => (page: number) => t(`Page ${page}`, `ទំព័រ ${page}`), [t]);
+  const thumbData = data.name.trim() || data.experience.some((e) => e.role) ? data : EXAMPLE;
 
-  const patch = (p: Partial<ResumeState>) => setState((s) => ({ ...s, ...p }));
-  const updateExp = (i: number, p: Partial<Experience>) =>
-    setState((s) => ({ ...s, experience: s.experience.map((e, idx) => (idx === i ? { ...e, ...p } : e)) }));
-  const updateEdu = (i: number, p: Partial<Education>) =>
-    setState((s) => ({ ...s, education: s.education.map((e, idx) => (idx === i ? { ...e, ...p } : e)) }));
+  const updateExp = (id: number, p: Partial<Experience>) => setData((d) => ({ ...d, experience: d.experience.map((e) => (e.id === id ? { ...e, ...p } : e)) }));
+  const updateEdu = (id: number, p: Partial<Education>) => setData((d) => ({ ...d, education: d.education.map((e) => (e.id === id ? { ...e, ...p } : e)) }));
+  function move<T>(items: T[], index: number, by: number): T[] {
+    const next = [...items];
+    const [item] = next.splice(index, 1);
+    next.splice(index + by, 0, item);
+    return next;
+  }
 
-  const entryHead = (label: string, onRemove: () => void) => (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-sm font-semibold text-[var(--ink)]">{label}</span>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={t(`Remove ${label}`, `លុប ${label}`)}
-        title={t("Remove", "លុប")}
-        className="ui-touch flex items-center justify-center rounded-md p-2 text-[var(--ink-dim)] transition hover:bg-[var(--ground)] hover:text-[var(--danger)]"
-      >
-        <Trash2 size={16} aria-hidden />
+  async function onPhoto(file: File | undefined) {
+    if (!file) return;
+    try {
+      const { loadPhoto } = await import("./_resume-export");
+      patch({ photo: await loadPhoto(file) });
+    } catch {
+      toast(t("That image couldn't be read. Try a JPG or PNG photo.", "មិនអាចអានរូបភាពនោះបានទេ។ សូមសាករូបថត JPG ឬ PNG។"), "error");
+    }
+  }
+
+  async function download(kind: "pdf" | "docx") {
+    setBusy(kind);
+    try {
+      const mod = await import("./_resume-export");
+      if (kind === "pdf") {
+        if (!pageRef.current) throw new Error("no page");
+        await mod.exportPdf(pageRef.current, data, fullDesign);
+      } else {
+        await mod.exportDocx(data, fullDesign);
+      }
+      recordExport();
+    } catch (error) {
+      console.error("CV export failed", error);
+      toast(t("Export failed. Please try again.", "ការនាំចេញបរាជ័យ។ សូមព្យាយាមម្តងទៀត។"), "error");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" className="inline-flex items-center gap-1.5" disabled={busy !== ""} onClick={() => download("pdf")}>
+        <FileDown size={16} aria-hidden /> {busy === "pdf" ? t("Making PDF…", "កំពុងបង្កើត PDF…") : t("Download PDF", "ទាញយក PDF")}
+      </Button>
+      <button type="button" className={ghostBtn} disabled={busy !== ""} onClick={() => download("docx")}>
+        <FileText size={16} aria-hidden /> {busy === "docx" ? t("Making Word file…", "កំពុងបង្កើតឯកសារ Word…") : t("Download Word", "ទាញយក Word")}
+      </button>
+      <button type="button" className={ghostBtn} onClick={() => window.print()}>
+        <Printer size={16} aria-hidden /> {t("Print", "បោះពុម្ព")}
       </button>
     </div>
   );
-  const ghostBtn =
-    "ui-touch inline-flex items-center gap-1.5 rounded-md border border-[var(--ground-line)] px-3 py-2 text-sm text-[var(--ink-dim)] transition hover:text-[var(--ink)]";
-  const sectionHead = "mb-2 text-xs font-medium uppercase tracking-wide text-[var(--ink-dim)]";
 
   return (
     <ToolShell
       title="Resume / CV Builder"
       khmerTitle="បង្កើត CV"
-      description="Fill in your details and watch a clean A4-style CV update live, then print or save it as PDF."
-      descriptionKm="បំពេញព័ត៌មានរបស់អ្នក ហើយមើល CV រចនាបថ A4 ប្ដូរភ្លាមៗ រួចបោះពុម្ព ឬរក្សាទុកជា PDF។"
+      description="Pick a template, add your photo and details, and watch your A4 CV update live. Download it as PDF or Word."
+      descriptionKm="ជ្រើសរើសគំរូ បន្ថែមរូបថត និងព័ត៌មានរបស់អ្នក ហើយមើល CV ទំហំ A4 ប្តូរភ្លាមៗ។ ទាញយកជា PDF ឬ Word។"
     >
-      <div className="space-y-5 print:hidden">
+      <style>{`
+        @media print {
+          @page { size: A4; margin: 0; }
+          body * { visibility: hidden; }
+          #resume-print, #resume-print * { visibility: visible; }
+          #resume-print { position: absolute; left: 0; top: 0; }
+          #resume-print [data-resume-scale] { transform: none !important; }
+          #resume-print > div { box-shadow: none !important; height: auto !important; overflow: visible !important; }
+          #resume-print .border-dashed { display: none; }
+        }
+      `}</style>
+
+      {/* Templates */}
+      <section className="print:hidden" aria-labelledby="cv-templates">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 id="cv-templates" className="text-sm font-semibold text-[var(--ink)]">
+            {t(`Choose a template (${TEMPLATES.length})`, `ជ្រើសរើសគំរូ (${TEMPLATES.length})`)}
+          </h3>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Template style", "រចនាបថគំរូ")}>
+            {TEMPLATE_GROUPS.map((g) => (
+              <button key={g.id} type="button" className={chip(group === g.id)} aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>
+                {t(g.en, g.km)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 lg:flex-wrap lg:overflow-visible">
+          {TEMPLATES.filter((tpl) => group === "all" || tpl.group === group).map((tpl) => {
+            const active = fullDesign.template === tpl.id;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => patchDesign({ template: tpl.id })}
+                aria-pressed={active}
+                className={`w-[8.5rem] shrink-0 snap-start rounded-lg border-2 p-1.5 text-left transition ${active ? "border-[var(--gold)]" : "border-transparent hover:border-[var(--ground-line)]"}`}
+              >
+                <div className="pointer-events-none overflow-hidden rounded bg-white ring-1 ring-black/10" style={{ height: A4_HEIGHT * 0.155 }} aria-hidden>
+                  <div style={{ width: A4_WIDTH, transform: "scale(0.155)", transformOrigin: "top left" }}>
+                    <ResumePage data={thumbData} design={{ ...fullDesign, template: tpl.id }} placeholderName={placeholderName} />
+                  </div>
+                </div>
+                <span className="mt-1.5 block text-sm font-semibold text-[var(--ink)]">{t(tpl.en, tpl.km)}</span>
+                <span className="block text-[11px] leading-snug text-[var(--ink-dim)]">{t(tpl.noteEn, tpl.noteKm)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Design */}
+      <section className="flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden" aria-label={t("Design", "ការរចនា")}>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-[var(--ink-dim)]">{t("Colour", "ពណ៌")}</span>
+          {ACCENTS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              onClick={() => patchDesign({ accent: color })}
+              aria-label={t(`Colour ${color}`, `ពណ៌ ${color}`)}
+              aria-pressed={fullDesign.accent === color}
+              className={`h-7 w-7 rounded-full ring-offset-2 ring-offset-[var(--ground)] transition ${fullDesign.accent === color ? "ring-2 ring-[var(--ink)]" : ""}`}
+              style={{ background: color }}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[var(--ink-dim)]">{t("Font", "ពុម្ពអក្សរ")}</span>
+          {(Object.keys(FONTS) as FontId[]).map((font) => (
+            <button key={font} type="button" className={chip(fullDesign.font === font)} aria-pressed={fullDesign.font === font} onClick={() => patchDesign({ font })}>
+              {t(FONTS[font].en, FONTS[font].km)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[var(--ink-dim)]">{t("CV language", "ភាសា CV")}</span>
+          <button type="button" className={chip(fullDesign.cvLang === "en")} aria-pressed={fullDesign.cvLang === "en"} onClick={() => patchDesign({ cvLang: "en" })}>English</button>
+          <button type="button" className={chip(fullDesign.cvLang === "km")} aria-pressed={fullDesign.cvLang === "km"} onClick={() => patchDesign({ cvLang: "km" })}>ខ្មែរ</button>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        {/* On phones the download buttons sit with the preview instead. */}
+        <div className="hidden lg:block">{actions}</div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={ghostBtn} onClick={() => setState(BLANK)}>
+          <button type="button" className={ghostBtn} onClick={() => setSaved(BLANK)}>
             <Eraser size={16} aria-hidden /> {t("Start blank", "ចាប់ផ្តើមទទេ")}
           </button>
-          <button type="button" className={ghostBtn} onClick={() => setState(EXAMPLE)}>
+          <button type="button" className={ghostBtn} onClick={() => setSaved(EXAMPLE)}>
             <RotateCcw size={16} aria-hidden /> {t("Load example", "ផ្ទុកឧទាហរណ៍")}
           </button>
-          <button type="button" className={`${ghostBtn} sm:hidden`} onClick={() => document.getElementById("resume-print")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            <ArrowDown size={16} aria-hidden /> {t("Preview", "មើលជាមុន")}
+        </div>
+      </div>
+
+      {/* Phones: switch between the form and the page. */}
+      <div ref={tabsRef} role="tablist" aria-label={t("View", "មើល")} className="sticky top-16 scroll-mt-16 z-10 grid grid-cols-2 gap-1 rounded-full border border-[var(--ground-line)] bg-[var(--ground)] p-1 lg:hidden print:hidden">
+        {(["edit", "preview"] as const).map((v) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => { setView(v); tabsRef.current?.scrollIntoView({ block: "start" }); }} className={`rounded-full py-2 text-sm font-semibold transition ${view === v ? "bg-[var(--gold)] text-[var(--on-gold)]" : "text-[var(--ink-dim)]"}`}>
+            {v === "edit" ? t("Edit", "កែសម្រួល") : t("Preview", "មើលជាមុន")}
           </button>
-        </div>
-        <Row>
-          <Field label="Name" labelKm="ឈ្មោះ">
-            <TextInput value={state.name} onChange={(e) => patch({ name: e.target.value })} />
-          </Field>
-          <Field label="Job title" labelKm="តំណែងការងារ">
-            <TextInput value={state.title} onChange={(e) => patch({ title: e.target.value })} />
-          </Field>
-        </Row>
-        <Field label="Contact" labelKm="ទំនាក់ទំនង">
-          <TextInput value={state.contact} onChange={(e) => patch({ contact: e.target.value })} />
-        </Field>
-        <Field label="Summary" labelKm="សេចក្តីសង្ខេប">
-          <TextArea rows={4} style={PROSE} value={state.summary} onChange={(e) => patch({ summary: e.target.value })} placeholder={t("Two or three sentences about you", "ពីរ ឬបីប្រយោគអំពីអ្នក")} />
-        </Field>
+        ))}
+      </div>
 
-        <div>
-          <div className={sectionHead}>
-            {t("Experience", "បទពិសោធន៍")}
-          </div>
-          <div className="space-y-3">
-            {state.experience.map((exp, i) => (
-              <div key={exp.id} className="space-y-4 rounded-md border border-[var(--ground-line)] bg-[var(--ground-raised)] p-3">
-                {entryHead(exp.role || exp.company || t(`Job ${i + 1}`, `ការងារទី ${i + 1}`), () => setState((s) => ({ ...s, experience: s.experience.filter((_, idx) => idx !== i) })))}
-                <Row>
-                  <Field label="Company" labelKm="ក្រុមហ៊ុន">
-                    <TextInput value={exp.company} onChange={(e) => updateExp(i, { company: e.target.value })} />
-                  </Field>
-                  <Field label="Role" labelKm="តួនាទី">
-                    <TextInput value={exp.role} onChange={(e) => updateExp(i, { role: e.target.value })} />
-                  </Field>
-                </Row>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Start" labelKm="ចាប់ផ្តើម">
-                    <TextInput value={exp.start} onChange={(e) => updateExp(i, { start: e.target.value })} placeholder={t("e.g. 2022", "ឧ. 2022")} />
-                  </Field>
-                  <Field label="End" labelKm="បញ្ចប់" hint="empty = Present" hintKm="ទទេ = បច្ចុប្បន្ន">
-                    <TextInput value={exp.end} onChange={(e) => updateExp(i, { end: e.target.value })} placeholder={t("Present", "បច្ចុប្បន្ន")} />
-                  </Field>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
+        <div className={`min-w-0 space-y-4 print:hidden ${view === "preview" ? "hidden lg:block" : ""}`}>
+          <Step n={1} title={t("Personal details", "ព័ត៌មានផ្ទាល់ខ្លួន")}>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => photoInput.current?.click()}
+                className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[var(--ground-line)] text-[var(--ink-dim)] hover:text-[var(--ink)]"
+                aria-label={data.photo ? t("Change photo", "ប្តូររូបថត") : t("Add photo", "បន្ថែមរូបថត")}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- local data URL */}
+                {data.photo ? <img src={data.photo} alt="" className="h-full w-full object-cover" /> : <Camera size={24} aria-hidden />}
+              </button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={ghostBtn} onClick={() => photoInput.current?.click()}>
+                    <Camera size={16} aria-hidden /> {data.photo ? t("Change photo", "ប្តូររូបថត") : t("Add photo", "បន្ថែមរូបថត")}
+                  </button>
+                  {data.photo && (
+                    <button type="button" className={ghostBtn} onClick={() => patch({ photo: "" })}>
+                      <X size={16} aria-hidden /> {t("Remove", "លុប")}
+                    </button>
+                  )}
                 </div>
-                <Field label="What you did" labelKm="អ្វីដែលអ្នកបានធ្វើ">
-                  <TextArea rows={3} style={PROSE} value={exp.desc} onChange={(e) => updateExp(i, { desc: e.target.value })} placeholder={t("Main tasks and results", "ភារកិច្ចសំខាន់ៗ និងលទ្ធផល")} />
+                <div className="flex gap-2">
+                  {(["circle", "square"] as const).map((shape) => (
+                    <button key={shape} type="button" className={chip(fullDesign.photoShape === shape)} aria-pressed={fullDesign.photoShape === shape} onClick={() => patchDesign({ photoShape: shape })}>
+                      {shape === "circle" ? t("Round", "មូល") : t("Square", "ការ៉េ")}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-[var(--ink-dim)]">{t("Your photo stays on this device.", "រូបថតរបស់អ្នកនៅលើឧបករណ៍នេះប៉ុណ្ណោះ។")}</p>
+              </div>
+              <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Full name" labelKm="ឈ្មោះពេញ"><TextInput value={data.name} onChange={(e) => patch({ name: e.target.value })} placeholder={t("e.g. Sok Dara", "ឧ. សុខ ដារា")} autoComplete="name" /></Field>
+              <Field label="Job title" labelKm="តំណែងការងារ"><TextInput value={data.title} onChange={(e) => patch({ title: e.target.value })} placeholder={t("e.g. Accountant", "ឧ. គណនេយ្យករ")} /></Field>
+              <Field label="Email" labelKm="អ៊ីមែល"><TextInput type="email" value={data.email} onChange={(e) => patch({ email: e.target.value })} autoComplete="email" /></Field>
+              <Field label="Phone" labelKm="ទូរស័ព្ទ"><TextInput type="tel" value={data.phone} onChange={(e) => patch({ phone: e.target.value })} autoComplete="tel" /></Field>
+              <Field label="City / address" labelKm="ទីក្រុង / អាសយដ្ឋាន"><TextInput value={data.location} onChange={(e) => patch({ location: e.target.value })} /></Field>
+              <Field label="Website or LinkedIn" labelKm="គេហទំព័រ ឬ LinkedIn"><TextInput value={data.website} onChange={(e) => patch({ website: e.target.value })} placeholder={t("Optional", "មិនចាំបាច់")} /></Field>
+            </div>
+          </Step>
+
+          <Step n={2} title={t("Profile", "ប្រវត្តិសង្ខេប")} hint={t("Two or three sentences: who you are and what you're good at.", "ពីរ ឬបីប្រយោគ៖ អ្នកជានរណា និងពូកែអ្វី។")}>
+            <TextArea rows={4} style={PROSE} value={data.summary} onChange={(e) => patch({ summary: e.target.value })} />
+          </Step>
+
+          <Step n={3} title={t("Work experience", "បទពិសោធន៍ការងារ")} hint={t("Newest first. Leave End empty if you still work there.", "ថ្មីបំផុតមុន។ ទុក «បញ្ចប់» ទទេ ប្រសិនបើអ្នកនៅធ្វើការនៅទីនោះ។")}>
+            {data.experience.map((exp, i) => (
+              <div key={exp.id} className="space-y-3 rounded-lg border border-[var(--ground-line)] bg-[var(--ground)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-semibold text-[var(--ink)]">{exp.role || exp.company || t(`Job ${i + 1}`, `ការងារទី ${i + 1}`)}</span>
+                  <div className="flex shrink-0">
+                    <button type="button" className={iconBtn} disabled={i === 0} onClick={() => setData((d) => ({ ...d, experience: move(d.experience, i, -1) }))} aria-label={t("Move up", "ផ្លាស់ឡើងលើ")}><ArrowUp size={16} aria-hidden /></button>
+                    <button type="button" className={iconBtn} disabled={i === data.experience.length - 1} onClick={() => setData((d) => ({ ...d, experience: move(d.experience, i, 1) }))} aria-label={t("Move down", "ផ្លាស់ចុះក្រោម")}><ArrowDown size={16} aria-hidden /></button>
+                    <button type="button" className={`${iconBtn} hover:text-[var(--danger)]`} onClick={() => setData((d) => ({ ...d, experience: d.experience.filter((e) => e.id !== exp.id) }))} aria-label={t("Remove this job", "លុបការងារនេះ")}><Trash2 size={16} aria-hidden /></button>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Job title" labelKm="តំណែង"><TextInput value={exp.role} onChange={(e) => updateExp(exp.id, { role: e.target.value })} /></Field>
+                  <Field label="Company" labelKm="ក្រុមហ៊ុន"><TextInput value={exp.company} onChange={(e) => updateExp(exp.id, { company: e.target.value })} /></Field>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <Field label="Start" labelKm="ចាប់ផ្តើម"><TextInput value={exp.start} onChange={(e) => updateExp(exp.id, { start: e.target.value })} placeholder={t("e.g. 2022", "ឧ. 2022")} /></Field>
+                  <Field label="End" labelKm="បញ្ចប់"><TextInput value={exp.end} onChange={(e) => updateExp(exp.id, { end: e.target.value })} placeholder={t("Present", "បច្ចុប្បន្ន")} /></Field>
+                  <div className="col-span-2 sm:col-span-1">
+                    <Field label="City" labelKm="ទីក្រុង"><TextInput value={exp.location} onChange={(e) => updateExp(exp.id, { location: e.target.value })} placeholder={t("Optional", "មិនចាំបាច់")} /></Field>
+                  </div>
+                </div>
+                <Field label="What you did" labelKm="អ្វីដែលអ្នកបានធ្វើ" hint="one point per line" hintKm="មួយចំណុចក្នុងមួយបន្ទាត់">
+                  <TextArea rows={3} style={PROSE} value={exp.details} onChange={(e) => updateExp(exp.id, { details: e.target.value })} placeholder={t("Main tasks and results", "ភារកិច្ចសំខាន់ៗ និងលទ្ធផល")} />
                 </Field>
               </div>
             ))}
-          </div>
-          <div className="mt-3">
-            <Button type="button" className="inline-flex items-center gap-1.5" onClick={() => setState((s) => ({ ...s, experience: [...s.experience, { id: nextId(s.experience), company: "", role: "", start: "", end: "", desc: "" }] }))}>
-              <Plus size={16} aria-hidden /> {t("Add experience", "បន្ថែមបទពិសោធន៍")}
-            </Button>
-          </div>
-        </div>
+            <button type="button" className={ghostBtn} onClick={() => setData((d) => ({ ...d, experience: [...d.experience, { id: nextId(d.experience), role: "", company: "", location: "", start: "", end: "", details: "" }] }))}>
+              <Plus size={16} aria-hidden /> {t("Add a job", "បន្ថែមការងារ")}
+            </button>
+          </Step>
 
-        <div>
-          <div className={sectionHead}>
-            {t("Education", "ការអប់រំ")}
-          </div>
-          <div className="space-y-3">
-            {state.education.map((edu, i) => (
-              <div key={edu.id} className="space-y-4 rounded-md border border-[var(--ground-line)] bg-[var(--ground-raised)] p-3">
-                {entryHead(edu.school || t(`School ${i + 1}`, `សាលាទី ${i + 1}`), () => setState((s) => ({ ...s, education: s.education.filter((_, idx) => idx !== i) })))}
-                <Row>
-                  <Field label="School" labelKm="សាលារៀន">
-                    <TextInput value={edu.school} onChange={(e) => updateEdu(i, { school: e.target.value })} />
-                  </Field>
-                  <Field label="Degree" labelKm="សញ្ញាបត្រ">
-                    <TextInput value={edu.degree} onChange={(e) => updateEdu(i, { degree: e.target.value })} />
-                  </Field>
-                </Row>
-                <Field label="Year" labelKm="ឆ្នាំ">
-                  <TextInput value={edu.year} onChange={(e) => updateEdu(i, { year: e.target.value })} placeholder={t("e.g. 2021", "ឧ. 2021")} />
+          <Step n={4} title={t("Education", "ការសិក្សា")}>
+            {data.education.map((edu, i) => (
+              <div key={edu.id} className="space-y-3 rounded-lg border border-[var(--ground-line)] bg-[var(--ground)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-semibold text-[var(--ink)]">{edu.degree || edu.school || t(`School ${i + 1}`, `សាលាទី ${i + 1}`)}</span>
+                  <div className="flex shrink-0">
+                    <button type="button" className={iconBtn} disabled={i === 0} onClick={() => setData((d) => ({ ...d, education: move(d.education, i, -1) }))} aria-label={t("Move up", "ផ្លាស់ឡើងលើ")}><ArrowUp size={16} aria-hidden /></button>
+                    <button type="button" className={iconBtn} disabled={i === data.education.length - 1} onClick={() => setData((d) => ({ ...d, education: move(d.education, i, 1) }))} aria-label={t("Move down", "ផ្លាស់ចុះក្រោម")}><ArrowDown size={16} aria-hidden /></button>
+                    <button type="button" className={`${iconBtn} hover:text-[var(--danger)]`} onClick={() => setData((d) => ({ ...d, education: d.education.filter((e) => e.id !== edu.id) }))} aria-label={t("Remove this school", "លុបសាលានេះ")}><Trash2 size={16} aria-hidden /></button>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Degree or course" labelKm="សញ្ញាបត្រ ឬវគ្គសិក្សា"><TextInput value={edu.degree} onChange={(e) => updateEdu(edu.id, { degree: e.target.value })} /></Field>
+                  <Field label="School" labelKm="សាលារៀន"><TextInput value={edu.school} onChange={(e) => updateEdu(edu.id, { school: e.target.value })} /></Field>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Start" labelKm="ចាប់ផ្តើម"><TextInput value={edu.start} onChange={(e) => updateEdu(edu.id, { start: e.target.value })} /></Field>
+                  <Field label="End" labelKm="បញ្ចប់"><TextInput value={edu.end} onChange={(e) => updateEdu(edu.id, { end: e.target.value })} /></Field>
+                </div>
+                <Field label="Notes" labelKm="កំណត់ចំណាំ" hint="optional" hintKm="មិនចាំបាច់">
+                  <TextArea rows={2} style={PROSE} value={edu.details} onChange={(e) => updateEdu(edu.id, { details: e.target.value })} placeholder={t("e.g. Graduated with honours", "ឧ. បញ្ចប់ការសិក្សាដោយកិត្តិយស")} />
                 </Field>
               </div>
             ))}
-          </div>
-          <div className="mt-3">
-            <Button type="button" className="inline-flex items-center gap-1.5" onClick={() => setState((s) => ({ ...s, education: [...s.education, { id: nextId(s.education), school: "", degree: "", year: "" }] }))}>
-              <Plus size={16} aria-hidden /> {t("Add education", "បន្ថែមការអប់រំ")}
-            </Button>
-          </div>
+            <button type="button" className={ghostBtn} onClick={() => setData((d) => ({ ...d, education: [...d.education, { id: nextId(d.education), degree: "", school: "", start: "", end: "", details: "" }] }))}>
+              <Plus size={16} aria-hidden /> {t("Add a school", "បន្ថែមសាលា")}
+            </button>
+          </Step>
+
+          <Step n={5} title={t("Skills and more", "ជំនាញ និងផ្សេងៗ")}>
+            <Field label="Skills" labelKm="ជំនាញ" hint="separate with commas" hintKm="បំបែកដោយសញ្ញាក្បៀស">
+              <TextArea rows={2} style={PROSE} value={data.skills} onChange={(e) => patch({ skills: e.target.value })} placeholder={t("e.g. Excel, Customer service, Accounting", "ឧ. Excel, សេវាអតិថិជន, គណនេយ្យ")} />
+            </Field>
+            <Field label="Languages" labelKm="ភាសា" hint="one per line" hintKm="មួយក្នុងមួយបន្ទាត់">
+              <TextArea rows={2} style={PROSE} value={data.languages} onChange={(e) => patch({ languages: e.target.value })} placeholder={t("e.g. Khmer — Native", "ឧ. ខ្មែរ — ភាសាកំណើត")} />
+            </Field>
+            <Field label="Certificates" labelKm="វិញ្ញាបនបត្រ" hint="one per line" hintKm="មួយក្នុងមួយបន្ទាត់">
+              <TextArea rows={2} style={PROSE} value={data.certificates} onChange={(e) => patch({ certificates: e.target.value })} />
+            </Field>
+            <Field label="References" labelKm="អ្នកធានា">
+              <TextArea rows={2} style={PROSE} value={data.references} onChange={(e) => patch({ references: e.target.value })} placeholder={t("e.g. Available on request", "ឧ. អាចផ្តល់ជូនតាមការស្នើសុំ")} />
+            </Field>
+          </Step>
         </div>
 
-        <Field label="Skills" labelKm="ជំនាញ">
-          <TextArea rows={2} style={PROSE} value={state.skills} onChange={(e) => patch({ skills: e.target.value })} placeholder={t("Separate skills with commas", "បំបែកជំនាញដោយសញ្ញាក្បៀស")} />
-        </Field>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" className="inline-flex items-center gap-1.5" onClick={() => window.print()}>
-            <Printer size={16} aria-hidden /> {t("Print / Save PDF", "បោះពុម្ព / រក្សាទុក PDF")}
-          </Button>
-          <p className="text-xs leading-relaxed text-[var(--ink-dim)]">
-            {t("Tip: click Print, then choose 'Save as PDF' in the print dialog to export the CV.", "គន្លឹះ៖ ចុចបោះពុម្ព រួចជ្រើសរើស 'Save as PDF' ក្នុងប្រអប់បោះពុម្ព ដើម្បីនាំចេញ CV។")}
+        <div className={`min-w-0 space-y-3 lg:sticky lg:top-20 ${view === "edit" ? "hidden lg:block" : ""} print:block`}>
+          <div className="flex items-center justify-between gap-2 print:hidden">
+            <h3 className="text-sm font-semibold text-[var(--ink)]">{t("Live preview (A4)", "មើលជាមុនផ្ទាល់ (A4)")}</h3>
+            <span className="text-xs text-[var(--ink-dim)]">{t("Dashed lines show page breaks", "បន្ទាត់ដាច់ៗបង្ហាញការបំបែកទំព័រ")}</span>
+          </div>
+          <div className="lg:hidden print:hidden">{actions}</div>
+          <div id="resume-print">
+            <ScaledPage
+              data={data}
+              design={fullDesign}
+              placeholderName={placeholderName}
+              pageRef={pageRef}
+              label={t("Your CV", "CV របស់អ្នក")}
+              cutsLabel={pageLabel}
+            />
+          </div>
+          <p className="text-xs leading-relaxed text-[var(--ink-dim)] print:hidden">
+            {t(
+              "PDF keeps the exact look. Word gives an editable file with the same content; it uses the fonts installed on the computer that opens it.",
+              "PDF រក្សារូបរាងដដែល។ Word ផ្តល់ឯកសារដែលអាចកែបាន មានខ្លឹមសារដូចគ្នា ហើយប្រើពុម្ពអក្សរដែលបានដំឡើងលើកុំព្យូទ័រដែលបើកវា។",
+            )}
           </p>
         </div>
       </div>
 
-      <style>{`
-        @media print {
-          body * { visibility: hidden; }
-          #resume-print, #resume-print * { visibility: visible; }
-          #resume-print { position: absolute; inset: 0; width: 100%; }
-        }
-      `}</style>
-
-      <div id="resume-print" className="mx-auto max-w-3xl scroll-mt-20 break-words rounded-md border border-[var(--ground-line)] bg-white p-5 text-neutral-900 sm:p-8 shadow-sm print:rounded-none print:border-0 print:shadow-none">
-        <header>
-          <h2 className="text-2xl font-bold sm:text-3xl">{state.name || t("Your name", "ឈ្មោះរបស់អ្នក")}</h2>
-          {state.title && <p className="mt-0.5 text-lg font-medium">{state.title}</p>}
-          {state.contact && <p className="mt-1 text-sm text-neutral-600">{state.contact}</p>}
-        </header>
-
-        <hr className="my-4 border-neutral-300" />
-
-        {state.summary.trim() && (
-          <section>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">{t("Summary", "សេចក្តីសង្ខេប")}</h3>
-            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">{state.summary}</p>
-          </section>
-        )}
-
-        {state.experience.some((e) => e.company || e.role || e.desc) && (
-          <section className="mt-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">{t("Experience", "បទពិសោធន៍")}</h3>
-            {state.experience
-              .filter((e) => e.company || e.role || e.desc)
-              .map((exp) => (
-                <div key={exp.id} className="mt-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <h4 className="font-semibold">{exp.role || exp.company}</h4>
-                    <span className="text-sm text-neutral-600">
-                      {exp.start}
-                      {exp.start && (exp.end || t("Present", "បច្ចុប្បន្ន")) ? " – " : ""}
-                      {exp.end || t("Present", "បច្ចុប្បន្ន")}
-                    </span>
-                  </div>
-                  {exp.company && <p className="text-sm italic text-neutral-700">{exp.company}</p>}
-                  {exp.desc && <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{exp.desc}</p>}
-                </div>
-              ))}
-          </section>
-        )}
-
-        {state.education.some((e) => e.school || e.degree || e.year) && (
-          <section className="mt-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">{t("Education", "ការអប់រំ")}</h3>
-            {state.education
-              .filter((e) => e.school || e.degree || e.year)
-              .map((edu) => (
-                <div key={edu.id} className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
-                  <div>
-                    <h4 className="font-semibold">{edu.school}</h4>
-                    {edu.degree && <p className="text-sm text-neutral-700">{edu.degree}</p>}
-                  </div>
-                  {edu.year && <span className="text-sm text-neutral-600">{edu.year}</span>}
-                </div>
-              ))}
-          </section>
-        )}
-
-        {state.skills.trim() && (
-          <section className="mt-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">{t("Skills", "ជំនាញ")}</h3>
-            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">{state.skills}</p>
-          </section>
-        )}
+      <div className="space-y-1 border-t border-[var(--ground-line)] pt-4 text-xs text-[var(--ink-dim)] print:hidden">
+        <p className="font-semibold text-[var(--ink)]">{t("Source & credits", "ប្រភព និងការទទួលស្គាល់")}</p>
+        <p>{t("Layouts are original to 123 Toolbox. PDF: html2canvas (MIT) and jsPDF (MIT). Word: docx (MIT). Everything runs in your browser; nothing is uploaded.", "ប្លង់ជាការរចនាដើមរបស់ 123 Toolbox។ PDF៖ html2canvas (MIT) និង jsPDF (MIT)។ Word៖ docx (MIT)។ អ្វីៗទាំងអស់ដំណើរការក្នុងកម្មវិធីរុករករបស់អ្នក គ្មានអ្វីត្រូវបានផ្ទុកឡើងទេ។")}</p>
       </div>
     </ToolShell>
   );

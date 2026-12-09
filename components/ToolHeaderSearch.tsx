@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { ToolDef } from "@/lib/tools";
+import { searchTools } from "@/lib/smart-search";
 import { loadToolIndex, useToolIndex } from "@/lib/tool-index";
 import { toolHref } from "@/lib/toolRoutes";
 
@@ -38,11 +39,7 @@ export function ToolHeaderSearch({ currentToolId, label, toolCount }: { currentT
 
   const results = useMemo(() => {
     if (isDefault || !tools) return [] as ToolDef[];
-    const q = query.trim().toLowerCase();
-    return tools.filter((tool) => {
-      const hay = [tool.title, tool.khmerTitle ?? "", ...tool.keywords].join(" ").toLowerCase();
-      return hay.includes(q);
-    }).slice(0, MAX_RESULTS);
+    return searchTools(query, tools, { limit: MAX_RESULTS }).hits.map((hit) => hit.tool);
   }, [query, isDefault, tools]);
 
   const reset = useCallback(() => {

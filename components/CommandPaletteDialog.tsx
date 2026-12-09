@@ -9,6 +9,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { OPEN_SETTINGS_EVENT } from "@/lib/app-events";
 import { routeIntent } from "@/lib/domain-router";
 import { intentLabel, parseIntent } from "@/lib/intent-parser";
+import { searchTools } from "@/lib/smart-search";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { CATEGORY_META, CATEGORY_ORDER, TOOLS, type ToolDef } from "@/lib/tools";
 
@@ -18,16 +19,22 @@ const toKh = (n: number | string) => String(n).replace(/\d/g, (d) => KH_DIGITS[N
 type Scope = "all" | "tools" | "recent" | "favorites";
 type Hit = { tool: ToolDef; score: number; keyword?: string };
 
-/** How well a tool matches the query: title prefix > word prefix > title > Khmer title > keyword. */
-function match(tool: ToolDef, q: string): Hit | null {
-  if (!q) return { tool, score: 1 };
-  const title = tool.title.toLowerCase();
-  if (title.startsWith(q)) return { tool, score: 100 };
-  if (title.split(/[\s/→-]+/).some((word) => word.startsWith(q))) return { tool, score: 80 };
-  if (title.includes(q)) return { tool, score: 60 };
-  if (tool.khmerTitle?.includes(q)) return { tool, score: 55 };
-  const keyword = tool.keywords.find((k) => k.toLowerCase().includes(q));
-  return keyword ? { tool, score: 30, keyword } : null;
+const categoryText = (category: string) => {
+  const meta = CATEGORY_META[category as keyof typeof CATEGORY_META];
+  return meta ? `${meta.label} ${meta.khmer}` : "";
+};
+
+/** Scores from the shared intent-aware search; the keyword note shows when the title itself doesn't contain the query. */
+function matcher(q: string): (tool: ToolDef) => Hit | null {
+  if (!q) return (tool) => ({ tool, score: 1 });
+  const scores = new Map(searchTools(q, TOOLS, { categoryText }).hits.map((hit) => [hit.tool.id, hit.score]));
+  return (tool) => {
+    const score = scores.get(tool.id);
+    if (score === undefined) return null;
+    const inTitle = tool.title.toLowerCase().includes(q) || tool.khmerTitle?.includes(q);
+    const keyword = inTitle ? undefined : tool.keywords.find((k) => k.toLowerCase().includes(q));
+    return { tool, score, keyword };
+  };
 }
 
 function Highlight({ text, q }: { text: string; q: string }) {
@@ -85,7 +92,8 @@ export default function CommandPaletteDialog({
   }, []);
 
   const byId = useMemo(() => new Map(TOOLS.map((tool) => [tool.id, tool])), []);
-  const pick = (ids: string[]) => ids.flatMap((id) => { const tool = byId.get(id); const hit = tool && match(tool, q); return hit ? [hit] : []; });
+  const match = useMemo(() => matcher(q), [q]);
+  const pick = (ids: string[]) => ids.flatMap((id) => { const tool = byId.get(id); const hit = tool && match(tool); return hit ? [hit] : []; });
 
   const groups = useMemo(() => {
     const recent = pick(recentIds).slice(0, scope === "recent" ? 50 : 5);
@@ -93,7 +101,7 @@ export default function CommandPaletteDialog({
     if (scope === "recent") return [{ key: "recent", title: t("Recent", "ថ្មីៗ"), hits: recent }];
     if (scope === "favorites") return [{ key: "favorites", title: t("Favorites", "ចំណូលចិត្ត"), hits: favorites }];
     const shown = new Set(scope === "all" ? [...recent, ...favorites].map((h) => h.tool.id) : []);
-    const rest = TOOLS.flatMap((tool) => { const hit = shown.has(tool.id) ? null : match(tool, q); return hit ? [hit] : []; });
+    const rest = TOOLS.flatMap((tool) => { const hit = shown.has(tool.id) ? null : match(tool); return hit ? [hit] : []; });
     const tools = q
       ? [{ key: "tools", title: t("Tools", "ឧបករណ៍"), hits: rest.sort((a, b) => b.score - a.score || a.tool.title.localeCompare(b.tool.title)) }]
       : CATEGORY_ORDER.map((cat) => ({ key: cat, title: t(CATEGORY_META[cat].label, CATEGORY_META[cat].khmer), hits: rest.filter((h) => h.tool.category === cat) }));
@@ -101,7 +109,7 @@ export default function CommandPaletteDialog({
       ? [{ key: "recent", title: t("Recent", "ថ្មីៗ"), hits: recent }, { key: "favorites", title: t("Favorites", "ចំណូលចិត្ត"), hits: favorites }, ...tools]
       : tools;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, scope, recentIds, favoriteIds, t]);
+  }, [match, q, scope, recentIds, favoriteIds, t]);
 
   const count = groups.reduce((n, g) => n + g.hits.length, 0);
   const intent = useMemo(() => parseIntent(query), [query]);
