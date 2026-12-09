@@ -108,13 +108,46 @@
   .numerology-number-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
-/* Phone bottom nav (components/MobileBottomNav.tsx): reserve room for it and lift the floating
-   corner buttons and toasts above it, including the iPhone home-indicator inset. */
-.mobile-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+/* Phone bottom bar (components/MobileBottomNav.tsx): icon tabs, the composer above them where a page has one, and
+   room reserved for both, including the iPhone home-indicator inset. --kb is the on-screen keyboard's height. */
+.mobile-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 46;
+  padding: 0.5rem 0.75rem env(safe-area-inset-bottom);
+  background: linear-gradient(to top, var(--ground) 72%, color-mix(in srgb, var(--ground) 0%, transparent));
+  transition: transform 0.2s;
+}
+.mobile-bottom-nav[data-typing] { transform: translateY(100%); }
+.composer-launcher { margin-bottom: 0.25rem; }
+.app-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding-block: 0.25rem 0.35rem; }
+.app-tab {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--ink-dim);
+  transition: background 0.15s, color 0.15s;
+}
+.app-tab:active { background: var(--ground-raised); }
+.app-tab[aria-current="page"] { background: var(--ground-raised); color: var(--ink); }
 @media (max-width: 639.98px) {
-  body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
-  .floating-toast { bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
-  /* With the bottom nav on screen the floating scroll buttons covered output panels and copy
+  body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  body:has(.composer-home), body:has(.composer-launcher) { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)); }
+  .floating-toast { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  body:has(.composer-home) .floating-toast, body:has(.composer-launcher) .floating-toast { bottom: calc(9rem + env(safe-area-inset-bottom)); }
+  /* Home's live composer floats above the tabs, and just above the keyboard while typing. */
+  .composer-home {
+    position: fixed;
+    inset-inline: 0.75rem;
+    bottom: calc(4rem + env(safe-area-inset-bottom));
+    z-index: 47;
+    width: auto;
+    margin: 0;
+  }
+  html[data-typing] .composer-home { bottom: calc(var(--kb, 0px) + 0.5rem); }
+  /* With the bottom bar on screen the floating scroll buttons covered output panels and copy
      buttons (audit U6); phones scroll natively, so they are hidden here. */
   .floating-corner-button { display: none; }
 }

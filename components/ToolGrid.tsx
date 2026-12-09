@@ -1,7 +1,8 @@
 "use client";
 
 import { useLanguage } from "@/components/LanguageProvider";
-import { toolWhatItDoes } from "@/lib/seo";
+import { hasToolBlurb, toolWhatItDoes } from "@/lib/seo";
+import { shelfOfCategory } from "@/lib/shelves";
 import { toolHref } from "@/lib/toolRoutes";
 import type { TOOLS } from "@/lib/tools";
 
@@ -69,10 +70,11 @@ export function ToolGrid({
           );
         }
         const isFav = favorites.includes(tool.id);
-        const blurb = showBlurb ? cachedBlurb(tool) : null;
+        // Only hand-written blurbs: the generic fallback ("X is a free … tool") tells the reader nothing.
+        const blurb = showBlurb && hasToolBlurb(tool.id) ? cachedBlurb(tool) : null;
         return (
           // Card styles live in globals.css (.tool-card*) to keep ~940 cards' markup small.
-          <div key={tool.id} className="tool-card">
+          <div key={tool.id} className="tool-card" style={{ ["--shelf" as string]: shelfOfCategory(tool.category).tint }}>
             {/* Real crawlable link to the tool's canonical URL; left-click keeps the
                 in-page SPA behaviour, while modified/middle clicks open a new tab. */}
             <a

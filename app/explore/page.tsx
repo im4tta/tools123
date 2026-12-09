@@ -26,7 +26,7 @@ const toKh = (n: number) => toKhmerNumerals(String(n));
 /** Explore views. "grid" (shelves) keeps the value the old home page stored under the same key. */
 type ExploreView = "grid" | "az" | "graph";
 
-// Curated "Popular tools" — the ones people reach for most, across a mix of categories.
+// "Our picks": tools chosen by hand across a mix of categories. Editorial, not measured usage.
 // Missing IDs are skipped gracefully.
 const POPULAR_IDS = [
   "pdf-merge", "khqr-decoder", "background-remover", "digit-converter",
@@ -300,7 +300,7 @@ export default function ExplorePage() {
           <>
             <section className="mt-4" aria-labelledby="popular-title">
               <div className="mb-3 flex items-baseline gap-2 border-b border-[var(--ground-line)] pb-2">
-                <h2 id="popular-title" className="font-display text-lg font-semibold text-[var(--ink)]">{t("Popular tools", "ឧបករណ៍ពេញនិយម")}</h2>
+                <h2 id="popular-title" className="font-display text-lg font-semibold text-[var(--ink)]">{t("Our picks", "ជម្រើសរបស់យើង")}</h2>
                 <span className="text-sm text-[var(--ink-faint)]">{t("the ones people reach for", "ឧបករណ៍ដែលគេប្រើញឹកញាប់")}</span>
               </div>
               <ToolGrid tools={popularTools} onSelect={openTool} favorites={favorites} onToggleFavorite={toggleFavorite} showBlurb />

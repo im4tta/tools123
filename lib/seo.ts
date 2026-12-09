@@ -1577,6 +1577,11 @@ export function toolFaqLd(tool: ToolDef) {
 }
 
 /** "What does this tool do?" — bilingual description. */
+/** True when the tool has a hand-written "what it does" line (not the generic fallback). */
+export function hasToolBlurb(id: string): boolean {
+  return id in TOOL_BLURBS;
+}
+
 export function toolWhatItDoes(tool: ToolDef): { en: string; km: string } {
   const blurb = TOOL_BLURBS[tool.id];
   if (blurb) return { en: blurb.en, km: blurb.km };
