@@ -38,23 +38,26 @@ export function MobileBottomNav() {
 
   useEffect(() => {
     const root = document.documentElement;
-    const onFocusIn = (e: FocusEvent) => setTyping(isEditable(e.target));
-    const onFocusOut = () => setTyping(false);
     const vv = window.visualViewport;
-    const onViewport = () => {
-      if (!vv) return;
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    // The tabs hide only while a field has focus AND the on-screen keyboard is up. iOS can keep focus in a field
+    // after its keyboard closes; going by focus alone left the tabs hidden or untappable there.
+    const update = () => {
+      const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
       root.style.setProperty("--kb", `${Math.round(kb)}px`);
+      const focused = isEditable(document.activeElement);
+      setTyping(focused && (!vv || kb > 120));
     };
-    document.addEventListener("focusin", onFocusIn);
-    document.addEventListener("focusout", onFocusOut);
-    vv?.addEventListener("resize", onViewport);
-    vv?.addEventListener("scroll", onViewport);
+    // focusout fires before focus lands on the next element, so read the new focus a frame later.
+    const onFocusChange = () => requestAnimationFrame(update);
+    document.addEventListener("focusin", onFocusChange);
+    document.addEventListener("focusout", onFocusChange);
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
     return () => {
-      document.removeEventListener("focusin", onFocusIn);
-      document.removeEventListener("focusout", onFocusOut);
-      vv?.removeEventListener("resize", onViewport);
-      vv?.removeEventListener("scroll", onViewport);
+      document.removeEventListener("focusin", onFocusChange);
+      document.removeEventListener("focusout", onFocusChange);
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
       root.style.removeProperty("--kb");
     };
   }, []);
