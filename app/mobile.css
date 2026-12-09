@@ -117,9 +117,10 @@
   z-index: 46;
   padding: 0.5rem 0.75rem env(safe-area-inset-bottom);
   background: linear-gradient(to top, var(--ground) 72%, color-mix(in srgb, var(--ground) 0%, transparent));
-  transition: transform 0.2s;
+  transition: opacity 0.15s, visibility 0.15s;
 }
-.mobile-bottom-nav[data-typing] { transform: translateY(100%); }
+/* Hidden without a transform: iOS can keep hit-testing a transformed fixed bar at its old place. */
+.mobile-bottom-nav[data-typing] { opacity: 0; visibility: hidden; pointer-events: none; }
 .composer-launcher { margin-bottom: 0.25rem; }
 .app-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding-block: 0.25rem 0.35rem; }
 .app-tab {
@@ -128,6 +129,8 @@
   height: 2.75rem;
   border-radius: 999px;
   color: var(--ink-dim);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: background 0.15s, color 0.15s;
 }
 .app-tab:active { background: var(--ground-raised); }

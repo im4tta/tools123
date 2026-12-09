@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUp, AudioLines, Bookmark, FileText, Image as ImageIcon
 import { useLanguage } from "@/components/LanguageProvider";
 import { routeIntent } from "@/lib/domain-router";
 import { intentLabel, parseIntent } from "@/lib/intent-parser";
+import { toast } from "@/lib/toast";
 import { TOOLS } from "@/lib/tools";
 import { exploreHref } from "@/lib/shelves";
 import { toolHref } from "@/lib/toolRoutes";
@@ -25,15 +26,23 @@ interface RecognitionLike {
   continuous: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onstart: (() => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
   start(): void;
   stop(): void;
+  abort(): void;
 }
 type RecognitionCtor = new () => RecognitionLike;
 
 function recognitionCtor(): RecognitionCtor | null {
   if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
+  const w = window as unknown as {
+    SpeechRecognition?: RecognitionCtor;
+    webkitSpeechRecognition?: RecognitionCtor;
+    TelegramWebviewProxy?: unknown;
+  };
+  // In-app browsers (Telegram, Android WebViews) expose the API but have no speech service behind it.
+  if (w.TelegramWebviewProxy || /; wv\)/.test(navigator.userAgent)) return null;
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
@@ -118,7 +127,21 @@ export function Composer(props: ComposerProps) {
       heard = Array.from(event.results).map((r) => r[0]?.transcript ?? "").join(" ").trim();
       if (props.mode === "live") props.onChange(heard);
     };
+    // Some browsers accept start() but never begin; give up after a few seconds and say so.
+    let started = false;
+    const watchdog = window.setTimeout(() => {
+      if (started || recRef.current !== rec) return;
+      rec.onend = null;
+      rec.abort();
+      recRef.current = null;
+      setListening(false);
+      toast(speechError(""), "error");
+    }, 6000);
+    rec.onstart = () => {
+      started = true;
+    };
     rec.onend = () => {
+      window.clearTimeout(watchdog);
       setListening(false);
       recRef.current = null;
       if (!heard) return;
@@ -126,13 +149,50 @@ export function Composer(props: ComposerProps) {
       if (match) router.push(match.href);
       else if (props.mode === "launcher") router.push(`/?q=${encodeURIComponent(heard)}`);
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = (event) => {
+      window.clearTimeout(watchdog);
+      setListening(false);
+      if (event.error !== "aborted") toast(speechError(event.error), "error");
+    };
     recRef.current = rec;
     setListening(true);
     try {
       rec.start();
     } catch {
+      window.clearTimeout(watchdog);
       setListening(false);
+      recRef.current = null;
+      toast(speechError(""), "error");
+    }
+  }
+
+  /** Says why voice input stopped, using the browser's SpeechRecognition error codes. */
+  function speechError(code: string): string {
+    switch (code) {
+      case "not-allowed":
+      case "service-not-allowed":
+        return t(
+          "Microphone access is blocked. Allow it for this site in your browser settings, then try again.",
+          "ការចូលប្រើមីក្រូហ្វូនត្រូវបានរារាំង។ សូមអនុញ្ញាតសម្រាប់គេហទំព័រនេះក្នុងការកំណត់កម្មវិធីរុករក រួចព្យាយាមម្តងទៀត។",
+        );
+      case "no-speech":
+        return t("Didn't hear anything. Tap the mic and speak.", "មិនបានឮអ្វីទេ។ ចុចមីក្រូហ្វូន ហើយនិយាយ។");
+      case "audio-capture":
+        return t("No microphone was found on this device.", "រកមិនឃើញមីក្រូហ្វូននៅលើឧបករណ៍នេះទេ។");
+      case "network":
+        return t(
+          "Voice input needs your browser's online speech service, which couldn't be reached.",
+          "ការបញ្ចូលដោយសំឡេងត្រូវការសេវានិយាយតាមអ៊ីនធឺណិតរបស់កម្មវិធីរុករក ដែលមិនអាចភ្ជាប់បាន។",
+        );
+      case "language-not-supported":
+        return lang === "km"
+          ? t(
+              "This browser can't recognise Khmer speech. Try Chrome, or switch the app to English.",
+              "កម្មវិធីរុករកនេះមិនអាចស្គាល់ការនិយាយភាសាខ្មែរបានទេ។ សូមសាក Chrome ឬប្តូរកម្មវិធីទៅភាសាអង់គ្លេស។",
+            )
+          : t("This browser can't recognise speech in this language.", "កម្មវិធីរុករកនេះមិនអាចស្គាល់ការនិយាយជាភាសានេះបានទេ។");
+      default:
+        return t("Voice input isn't working in this browser. Try Chrome or Safari.", "ការបញ្ចូលដោយសំឡេងមិនដំណើរការក្នុងកម្មវិធីរុករកនេះទេ។ សូមសាក Chrome ឬ Safari។");
     }
   }
 
