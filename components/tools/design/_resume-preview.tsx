@@ -1,329 +1,26 @@
 "use client";
-// The A4 page for the Resume / CV Builder: fifteen layouts sharing the same sections. Rendered at real A4 size
-// (794 × 1123 CSS px at 96 dpi) and scaled by the builder; PDF export captures this element. Styles stay within
-// what html2canvas draws (no clip-path, blend modes or color-mix).
+// The A4 page for the Resume / CV Builder: thirty layouts sharing the same sections. Rendered at real A4 size
+// (794 × 1123 CSS px at 96 dpi) and scaled by the builder; PDF export captures this element. Shared pieces live in
+// _resume-parts.tsx; the second set of fifteen layouts is in _resume-layouts-more.tsx.
 
-import type { CSSProperties, ReactNode } from "react";
-import { Award, Briefcase, Globe, GraduationCap, Languages, Mail, MapPin, Phone, Sparkles, UserRound, Users, type LucideIcon } from "lucide-react";
-import { FONTS, HEADINGS, lines, list, period, type ResumeData, type ResumeDesign } from "./_resume-data";
+import type { CSSProperties } from "react";
+import { FONTS, HEADINGS, type ResumeData, type ResumeDesign } from "./_resume-data";
+import {
+  A4_HEIGHT, A4_WIDTH, ContactList, Heading, MAIN_ONLY, NameBlock, ORDER, Photo, SectionBody, Sections, SideColumn,
+  activeLinks, darkPalette, has, initials, lightPalette, pageStyle, shade, tint, type Ctx, type SectionKey,
+} from "./_resume-parts";
+import { MORE_FILLS, MoreLayouts, isMoreLayout, morePageBackground } from "./_resume-layouts-more";
+import { displayLink } from "@/lib/social-links";
 
-export const A4_WIDTH = 794;
-export const A4_HEIGHT = 1123;
-
-/** Mixes a hex colour with white (amount 0–1). */
-export function tint(hex: string, amount: number): string {
-  const n = parseInt(hex.replace("#", ""), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * amount);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
-}
-
-/** Mixes a hex colour with black (amount 0–1). */
-function shade(hex: string, amount: number): string {
-  const n = parseInt(hex.replace("#", ""), 16);
-  const mix = (c: number) => Math.round(c * (1 - amount));
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
-}
-
-interface Palette { ink: string; body: string; muted: string; accentText: string; chipBg: string; chipText: string; dark: boolean }
-
-const lightPalette = (accent: string): Palette => ({ ink: "#111827", body: "#374151", muted: "#6b7280", accentText: accent, chipBg: tint(accent, 0.88), chipText: accent, dark: false });
-const darkPalette = (accent: string): Palette => ({ ink: "#f8fafc", body: "#cbd5e1", muted: "#94a3b8", accentText: tint(accent, 0.55), chipBg: "rgba(255,255,255,0.12)", chipText: "#f8fafc", dark: true });
-
-type SectionKey = "profile" | "experience" | "education" | "skills" | "languages" | "certificates" | "references";
-type HeadingVariant = "rule" | "bar" | "plain" | "light" | "label" | "square" | "center" | "icon" | "underline";
-type Ctx = { data: ResumeData; design: ResumeDesign; h: Record<string, string>; placeholderName: string; pal: Palette };
-
-const ICONS: Record<SectionKey, LucideIcon> = {
-  profile: UserRound, experience: Briefcase, education: GraduationCap, skills: Sparkles, languages: Languages, certificates: Award, references: Users,
-};
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((p) => [...p][0]).join("").toUpperCase() || "CV";
-}
-
-function Photo({ data, design, size, ring, square }: { data: ResumeData; design: ResumeDesign; size: number | string; ring?: string; square?: boolean }) {
-  if (!data.photo) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- a local data URL; next/image adds nothing here
-    <img
-      src={data.photo}
-      alt=""
-      style={{
-        width: size, height: typeof size === "number" ? size : "auto", aspectRatio: "1 / 1", objectFit: "cover", flexShrink: 0, display: "block",
-        borderRadius: square ? 0 : design.photoShape === "circle" ? "50%" : 10,
-        border: ring ? `4px solid ${ring}` : undefined,
-      }}
-    />
-  );
-}
-
-function ContactList({ data, color, column, boxed }: { data: ResumeData; color?: string; column?: boolean; boxed?: string }) {
-  const items = [
-    { icon: Mail, text: data.email },
-    { icon: Phone, text: data.phone },
-    { icon: MapPin, text: data.location },
-    { icon: Globe, text: data.website },
-  ].filter((item) => item.text.trim());
-  if (!items.length) return null;
-  return (
-    <div style={{ display: "flex", flexDirection: column ? "column" : "row", flexWrap: "wrap", gap: column ? 8 : "4px 16px", color, fontSize: 12.5 }}>
-      {items.map(({ icon: Icon, text }) => (
-        <span key={text} style={{ display: "inline-flex", alignItems: "center", gap: 7, overflowWrap: "anywhere" }}>
-          {boxed ? (
-            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: 6, background: boxed, color: "#fff", flexShrink: 0 }}>
-              <Icon size={12} aria-hidden />
-            </span>
-          ) : (
-            <Icon size={13} aria-hidden style={{ flexShrink: 0 }} />
-          )}
-          {text}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Heading({ children, ctx, variant, section }: { children: ReactNode; ctx: Ctx; variant: HeadingVariant; section?: SectionKey }) {
-  const { accent, font } = ctx.design;
-  const upper = ctx.design.cvLang === "en";
-  const base: CSSProperties = { fontFamily: FONTS[font].heading, fontWeight: 700, margin: "0 0 10px", letterSpacing: upper ? "0.08em" : 0, textTransform: upper ? "uppercase" : "none" };
-  const color = ctx.pal.accentText;
-  switch (variant) {
-    case "rule": return <h3 style={{ ...base, fontSize: 13, color, borderBottom: `1.5px solid ${color}`, paddingBottom: 4 }}>{children}</h3>;
-    case "bar": return <h3 style={{ ...base, fontSize: 13.5, color, borderLeft: `4px solid ${color}`, paddingLeft: 10 }}>{children}</h3>;
-    case "light": return <h3 style={{ ...base, fontSize: 12, color: "rgba(255,255,255,0.92)", borderBottom: "1px solid rgba(255,255,255,0.35)", paddingBottom: 4 }}>{children}</h3>;
-    case "label": return <h3 style={{ ...base, fontSize: 11.5, color, margin: 0, paddingTop: 2 }}>{children}</h3>;
-    case "underline":
-      return (
-        <h3 style={{ ...base, fontSize: 15, color: ctx.pal.ink, letterSpacing: upper ? "0.04em" : 0 }}>
-          {children}
-          <span style={{ display: "block", width: 34, height: 4, borderRadius: 2, background: accent, marginTop: 5 }} />
-        </h3>
-      );
-    case "square":
-      return (
-        <h3 style={{ ...base, fontSize: 13.5, color: ctx.pal.ink, display: "flex", alignItems: "center", gap: 9 }}>
-          <span style={{ width: 10, height: 10, background: accent, transform: "rotate(45deg)", flexShrink: 0 }} />
-          {children}
-        </h3>
-      );
-    case "center":
-      return (
-        <h3 style={{ ...base, fontSize: 12.5, color, display: "flex", alignItems: "center", gap: 12, margin: "0 0 12px" }}>
-          <span style={{ flex: 1, height: 1, background: tint(accent, 0.6) }} />
-          {children}
-          <span style={{ flex: 1, height: 1, background: tint(accent, 0.6) }} />
-        </h3>
-      );
-    case "icon": {
-      const Icon = section ? ICONS[section] : Sparkles;
-      return (
-        <h3 style={{ ...base, fontSize: 14, color: ctx.pal.ink, display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: "50%", background: accent, color: "#fff", flexShrink: 0 }}>
-            <Icon size={15} aria-hidden />
-          </span>
-          {children}
-          <span style={{ flex: 1, height: 2, background: tint(accent, 0.8) }} />
-        </h3>
-      );
-    }
-    default: return <h3 style={{ ...base, fontSize: 13, color: ctx.pal.ink }}>{children}</h3>;
-  }
-}
-
-function Bullets({ text, color }: { text: string; color?: string }) {
-  const items = lines(text);
-  if (!items.length) return null;
-  return (
-    <ul style={{ margin: "6px 0 0", paddingLeft: 18, listStyle: "disc", color }}>
-      {items.map((item, i) => <li key={i} style={{ marginBottom: 3 }}>{item}</li>)}
-    </ul>
-  );
-}
-
-function ExperienceItems({ ctx, style = "plain" }: { ctx: Ctx; style?: "plain" | "timeline" | "badges" }) {
-  const { pal, design } = ctx;
-  const items = ctx.data.experience.filter((e) => e.role || e.company || e.details);
-  return (
-    <>
-      {items.map((exp, index) => {
-        const dates = period(exp.start, exp.end, ctx.h.present);
-        const body = (
-          <>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-              <strong style={{ fontSize: 14.5, color: pal.ink }}>{exp.role || exp.company}</strong>
-              {style !== "badges" && <span style={{ fontSize: 12, color: pal.muted, whiteSpace: "nowrap" }}>{dates}</span>}
-            </div>
-            {exp.role && (exp.company || exp.location) && (
-              <div style={{ fontSize: 13, color: design.template === "ats" ? pal.body : pal.accentText, fontWeight: 600 }}>
-                {[exp.company, exp.location].filter(Boolean).join(" · ")}
-              </div>
-            )}
-            <Bullets text={exp.details} color={pal.body} />
-          </>
-        );
-        if (style === "timeline") {
-          return (
-            <div key={exp.id} data-block style={{ position: "relative", paddingLeft: 22, paddingBottom: index === items.length - 1 ? 0 : 14, borderLeft: `2px solid ${tint(design.accent, 0.75)}`, marginLeft: 5 }}>
-              <span style={{ position: "absolute", left: -7, top: 3, width: 12, height: 12, borderRadius: "50%", background: design.accent, border: "2px solid #fff" }} />
-              {body}
-            </div>
-          );
-        }
-        if (style === "badges") {
-          return (
-            <div key={exp.id} data-block style={{ display: "grid", gridTemplateColumns: "104px 1fr", gap: 14, marginBottom: 14 }}>
-              <div>
-                {dates && <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 700, padding: "3px 8px", borderRadius: 999, background: design.accent, color: "#fff" }}>{dates}</span>}
-              </div>
-              <div>{body}</div>
-            </div>
-          );
-        }
-        return <div key={exp.id} data-block style={{ marginBottom: 14 }}>{body}</div>;
-      })}
-    </>
-  );
-}
-
-function EducationItems({ ctx }: { ctx: Ctx }) {
-  const { pal } = ctx;
-  return (
-    <>
-      {ctx.data.education.filter((e) => e.degree || e.school).map((edu) => (
-        <div key={edu.id} data-block style={{ marginBottom: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-            <strong style={{ fontSize: 14, color: pal.ink }}>{edu.degree || edu.school}</strong>
-            <span style={{ fontSize: 12, color: pal.muted, whiteSpace: "nowrap" }}>{period(edu.start, edu.end, ctx.h.present, false)}</span>
-          </div>
-          {edu.degree && edu.school && <div style={{ fontSize: 13, color: pal.body }}>{edu.school}</div>}
-          <Bullets text={edu.details} color={pal.body} />
-        </div>
-      ))}
-    </>
-  );
-}
-
-function Chips({ items, ctx, light, solid }: { items: string[]; ctx: Ctx; light?: boolean; solid?: boolean }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-      {items.map((item) => (
-        <span
-          key={item}
-          style={{
-            fontSize: 12, padding: "3px 10px", borderRadius: 999, fontWeight: 600,
-            background: light ? "rgba(255,255,255,0.16)" : solid ? ctx.design.accent : ctx.pal.chipBg,
-            color: light || solid ? "#fff" : ctx.pal.chipText,
-          }}
-        >
-          {item}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-const has: Record<SectionKey, (d: ResumeData) => boolean> = {
-  profile: (d) => d.summary.trim() !== "",
-  experience: (d) => d.experience.some((e) => e.role || e.company || e.details),
-  education: (d) => d.education.some((e) => e.degree || e.school),
-  skills: (d) => list(d.skills).length > 0,
-  languages: (d) => lines(d.languages).length > 0,
-  certificates: (d) => lines(d.certificates).length > 0,
-  references: (d) => d.references.trim() !== "",
-};
-
-const ORDER: SectionKey[] = ["profile", "experience", "education", "skills", "languages", "certificates", "references"];
-
-/** The body of one section, styled for the layout. */
-function SectionBody({ ctx, section, experience = "plain", chips = "soft" }: { ctx: Ctx; section: SectionKey; experience?: "plain" | "timeline" | "badges"; chips?: "soft" | "solid" | "text" | "light" }) {
-  const { data, pal } = ctx;
-  switch (section) {
-    case "profile": return <p data-block style={{ margin: 0, color: pal.body }}>{data.summary}</p>;
-    case "experience": return <ExperienceItems ctx={ctx} style={experience} />;
-    case "education": return <EducationItems ctx={ctx} />;
-    case "skills":
-      return chips === "text"
-        ? <p data-block style={{ margin: 0, color: pal.body }}>{list(data.skills).join(", ")}</p>
-        : <div data-block><Chips items={list(data.skills)} ctx={ctx} solid={chips === "solid"} light={chips === "light"} /></div>;
-    case "languages": return <p data-block style={{ margin: 0, color: pal.body }}>{lines(data.languages).join(" · ")}</p>;
-    case "certificates": return <div data-block><Bullets text={data.certificates} color={pal.body} /></div>;
-    case "references": return <p data-block style={{ margin: 0, color: pal.body, whiteSpace: "pre-wrap" }}>{data.references}</p>;
-  }
-}
-
-/** Sections in reading order for single-column layouts. */
-function Sections({ ctx, variant, only = ORDER, experience, chips, gap = 18, wrap }: {
-  ctx: Ctx; variant: HeadingVariant; only?: SectionKey[]; experience?: "plain" | "timeline" | "badges"; chips?: "soft" | "solid" | "text" | "light"; gap?: number;
-  wrap?: (key: SectionKey, content: ReactNode) => ReactNode;
-}) {
-  return (
-    <>
-      {only.filter((key) => has[key](ctx.data)).map((key) => {
-        const content = (
-          <>
-            <div data-block><Heading ctx={ctx} variant={variant} section={key}>{ctx.h[key]}</Heading></div>
-            <SectionBody ctx={ctx} section={key} experience={experience} chips={chips} />
-          </>
-        );
-        return wrap ? <div key={key}>{wrap(key, content)}</div> : <section key={key} style={{ marginBottom: gap }}>{content}</section>;
-      })}
-    </>
-  );
-}
-
-/** Contact, skills, languages and certificates for a coloured side column. */
-function SideColumn({ ctx, variant = "light", chips = "light" }: { ctx: Ctx; variant?: HeadingVariant; chips?: "soft" | "solid" | "text" | "light" }) {
-  const { data } = ctx;
-  return (
-    <>
-      <section data-block>
-        <Heading ctx={ctx} variant={variant}>{ctx.h.contact}</Heading>
-        <ContactList data={data} column />
-      </section>
-      {has.skills(data) && <section data-block><Heading ctx={ctx} variant={variant}>{ctx.h.skills}</Heading><SectionBody ctx={ctx} section="skills" chips={chips} /></section>}
-      {has.languages(data) && (
-        <section data-block>
-          <Heading ctx={ctx} variant={variant}>{ctx.h.languages}</Heading>
-          {lines(data.languages).map((item) => <div key={item} style={{ fontSize: 12.5 }}>{item}</div>)}
-        </section>
-      )}
-      {has.certificates(data) && (
-        <section data-block>
-          <Heading ctx={ctx} variant={variant}>{ctx.h.certificates}</Heading>
-          {lines(data.certificates).map((item) => <div key={item} style={{ fontSize: 12.5, marginBottom: 4 }}>{item}</div>)}
-        </section>
-      )}
-    </>
-  );
-}
-
-const MAIN_ONLY: SectionKey[] = ["profile", "experience", "education", "references"];
-
-function NameBlock({ ctx, align = "left", color, titleColor, size = 34, weight = 800 }: { ctx: Ctx; align?: "left" | "center"; color?: string; titleColor?: string; size?: number; weight?: number }) {
-  const { data, design } = ctx;
-  return (
-    <div style={{ textAlign: align }}>
-      <h1 style={{ margin: 0, fontFamily: FONTS[design.font].heading, fontSize: size, lineHeight: 1.12, fontWeight: weight, color: color ?? ctx.pal.ink }}>
-        {data.name || ctx.placeholderName}
-      </h1>
-      {data.title && <p style={{ margin: "5px 0 0", fontSize: 16, fontWeight: 600, color: titleColor ?? ctx.pal.accentText }}>{data.title}</p>}
-    </div>
-  );
-}
+export { A4_HEIGHT, A4_WIDTH, tint };
 
 export function ResumePage({ data, design, placeholderName }: { data: ResumeData; design: ResumeDesign; placeholderName: string }) {
   const { accent, template } = design;
   const dark = template === "midnight";
   const ctx: Ctx = { data, design, h: HEADINGS[design.cvLang], placeholderName, pal: dark ? darkPalette(accent) : lightPalette(accent) };
-  const page: CSSProperties = {
-    width: A4_WIDTH, minHeight: A4_HEIGHT, background: "#fff", color: "#1f2937", fontFamily: FONTS[design.font].css,
-    fontSize: 13.5, lineHeight: 1.55, boxSizing: "border-box", textAlign: "left", position: "relative", overflow: "hidden",
-  };
+  const page: CSSProperties = pageStyle(design);
   const lang = design.cvLang === "km" ? "km" : "en";
+  if (isMoreLayout(template)) return <MoreLayouts ctx={ctx} lang={lang} />;
 
   switch (template) {
     case "modern":
@@ -493,7 +190,7 @@ export function ResumePage({ data, design, placeholderName }: { data: ResumeData
           </header>
           <div style={{ display: "grid", gridTemplateColumns: "190px 1fr", gap: 30 }}>
             <aside style={{ borderRight: "1px solid #e5e7eb", paddingRight: 22 }}>
-              <Sections ctx={ctx} variant="label" only={["skills", "languages", "certificates"]} chips="text" />
+              <Sections ctx={ctx} variant="label" only={["skills", "languages", "certificates", "interests", "links"]} chips="text" />
             </aside>
             <main>
               {has.profile(data) && (
@@ -569,9 +266,9 @@ export function ResumePage({ data, design, placeholderName }: { data: ResumeData
           <header data-block style={{ marginBottom: 20 }}>
             <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>{data.name || placeholderName}</h1>
             {data.title && <p style={{ margin: "2px 0 6px", fontSize: 15 }}>{data.title}</p>}
-            <p style={{ margin: 0, fontSize: 12.5 }}>{[data.email, data.phone, data.location, data.website].filter((v) => v.trim()).join(" | ")}</p>
+            <p style={{ margin: 0, fontSize: 12.5 }}>{[data.email, data.phone, data.location, data.website, ...activeLinks(data).map((l) => displayLink(l.url))].filter((v) => v.trim()).join(" | ")}</p>
           </header>
-          <Sections ctx={{ ...ctx, pal: { ...ctx.pal, accentText: "#111827" } }} variant="plain" chips="text" />
+          <Sections ctx={{ ...ctx, pal: { ...ctx.pal, accentText: "#111827" } }} variant="plain" chips="text" only={ORDER.filter((key) => key !== "links")} />
         </div>
       );
 
@@ -589,14 +286,19 @@ export function ResumePage({ data, design, placeholderName }: { data: ResumeData
   }
 }
 
+/** The page's own background colour, behind PDF slices. */
+export function pageBackground(design: ResumeDesign): string {
+  return design.template === "midnight" ? "#0f172a" : morePageBackground(design) ?? "#ffffff";
+}
+
 /** Background behind a page's top margin on PDF pages after the first, so coloured columns continue. */
-export function continuationFill(design: ResumeDesign): { color: string; width: number }[] {
+export function continuationFill(design: ResumeDesign): { color: string; width: number; x?: number }[] {
   switch (design.template) {
     case "modern": return [{ color: design.accent, width: 250 }];
     case "split": return [{ color: "#111827", width: 290 }];
     case "cards": return [{ color: tint(design.accent, 0.92), width: A4_WIDTH }];
     case "midnight": return [{ color: "#0f172a", width: A4_WIDTH }];
-    default: return [];
+    default: return MORE_FILLS(design);
   }
 }
 

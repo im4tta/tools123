@@ -1,8 +1,12 @@
 // Data model, sample content and design options for the Resume / CV Builder (resume-builder.tsx).
 
+import { socialNetwork, type SocialNetworkId } from "@/lib/social-links";
+
 export type TemplateId =
   | "classic" | "modern" | "executive" | "minimal" | "timeline" | "ats"
-  | "bold" | "split" | "cards" | "gradient" | "editorial" | "geometric" | "infographic" | "monogram" | "midnight";
+  | "bold" | "split" | "cards" | "gradient" | "editorial" | "geometric" | "infographic" | "monogram" | "midnight"
+  | "arch" | "corporate" | "ledger" | "compact" | "elegant" | "capsule" | "duotone" | "ribbon" | "pastel" | "code"
+  | "angle" | "swiss" | "tiles" | "academic" | "mono";
 export type TemplateGroup = "professional" | "creative" | "simple";
 export type FontId = "sans" | "serif" | "display";
 export type CvLang = "en" | "km";
@@ -27,6 +31,15 @@ export interface Education {
   details: string;
 }
 
+export interface SocialLink {
+  id: number;
+  network: SocialNetworkId;
+  /** A handle or a full profile link. */
+  handle: string;
+  /** Print a QR code for this link. */
+  qr: boolean;
+}
+
 export interface ResumeData {
   name: string;
   title: string;
@@ -47,6 +60,9 @@ export interface ResumeData {
   certificates: string;
   /** Free text, e.g. "Available on request". */
   references: string;
+  /** Comma or line separated. */
+  interests: string;
+  socials: SocialLink[];
 }
 
 export interface ResumeDesign {
@@ -71,6 +87,21 @@ export const TEMPLATES: { id: TemplateId; group: TemplateGroup; en: string; km: 
   { id: "editorial", group: "creative", en: "Magazine", km: "ទស្សនាវដ្តី", noteEn: "Large serif name, two columns", noteKm: "ឈ្មោះអក្សរធំ ពីរជួរ" },
   { id: "monogram", group: "creative", en: "Monogram", km: "អក្សរកាត់", noteEn: "Initials badge, elegant and centred", noteKm: "ស្លាកអក្សរកាត់ ប្រណិត និងនៅកណ្តាល" },
   { id: "midnight", group: "creative", en: "Midnight", km: "រាត្រី", noteEn: "Dark page; best on screen", noteKm: "ទំព័រងងឹត; ល្អបំផុតលើអេក្រង់" },
+  { id: "arch", group: "professional", en: "Arch", km: "ធ្នូ", noteEn: "Dark side panel, arched photo, skill bars", noteKm: "ផ្ទាំងចំហៀងងងឹត រូបថតរាងធ្នូ របារជំនាញ" },
+  { id: "corporate", group: "professional", en: "Corporate", km: "សាជីវកម្ម", noteEn: "Grey column on the right with skill bars", noteKm: "ជួរប្រផេះខាងស្តាំ មានរបារជំនាញ" },
+  { id: "ledger", group: "professional", en: "Ledger", km: "សៀវភៅបញ្ជី", noteEn: "Dates in a margin, tidy rules", noteKm: "កាលបរិច្ឆេទនៅរឹម បន្ទាត់ស្អាត" },
+  { id: "compact", group: "professional", en: "Compact", km: "បង្រួម", noteEn: "Two dense columns; fits more on one page", noteKm: "ពីរជួរណែន; ដាក់បានច្រើនក្នុងមួយទំព័រ" },
+  { id: "elegant", group: "professional", en: "Elegant", km: "ឆើតឆាយ", noteEn: "Framed page with serif headings", noteKm: "ទំព័រមានស៊ុម និងក្បាលអក្សរក្បាច់" },
+  { id: "capsule", group: "creative", en: "Capsule", km: "គ្រាប់ថ្នាំ", noteEn: "Rounded panels, pill headings, skill dots", noteKm: "ផ្ទាំងមូល ក្បាលរាងគ្រាប់ថ្នាំ ចំណុចជំនាញ" },
+  { id: "duotone", group: "creative", en: "Duotone", km: "ពីរពណ៌", noteEn: "Two colours, photo corner, language rings", noteKm: "ពីរពណ៌ រូបថតជ្រុង រង្វង់ភាសា" },
+  { id: "ribbon", group: "creative", en: "Ribbon", km: "ខ្សែបូ", noteEn: "Headings on coloured ribbons", noteKm: "ក្បាលលើខ្សែបូពណ៌" },
+  { id: "pastel", group: "creative", en: "Pastel", km: "ពណ៌ស្រាល", noteEn: "Soft blobs and friendly rounded type", noteKm: "រាងពពុះស្រាល និងអក្សរមូលរួសរាយ" },
+  { id: "code", group: "creative", en: "Developer", km: "អ្នកសរសេរកូដ", noteEn: "Code-editor look for tech jobs", noteKm: "រូបរាងកម្មវិធីសរសេរកូដ សម្រាប់ការងារបច្ចេកវិទ្យា" },
+  { id: "angle", group: "creative", en: "Angle", km: "មុំ", noteEn: "Slanted colour header", noteKm: "ក្បាលពណ៌ទ្រេត" },
+  { id: "swiss", group: "creative", en: "Swiss", km: "ស្វីស", noteEn: "Big type on a strict grid", noteKm: "អក្សរធំលើក្រឡាចត្រង្គតឹងរ៉ឹង" },
+  { id: "tiles", group: "creative", en: "Tiles", km: "ក្រឡា", noteEn: "Contact tiles and skill meters", noteKm: "ក្រឡាទំនាក់ទំនង និងរង្វាស់ជំនាញ" },
+  { id: "academic", group: "simple", en: "Academic", km: "សិក្សា", noteEn: "Formal serif with numbered sections", noteKm: "អក្សរក្បាច់ផ្លូវការ ផ្នែកមានលេខ" },
+  { id: "mono", group: "simple", en: "Mono", km: "ខ្មៅស", noteEn: "Black and white, high contrast", noteKm: "ខ្មៅ និងស កម្រិតពន្លឺខ្ពស់" },
   { id: "minimal", group: "simple", en: "Minimal", km: "សាមញ្ញ", noteEn: "Labels left, lots of white space", noteKm: "ស្លាកនៅខាងឆ្វេង មានចន្លោះច្រើន" },
   { id: "ats", group: "simple", en: "Plain (ATS)", km: "សាមញ្ញ (ATS)", noteEn: "No photo or columns; easiest for job-site software to read", noteKm: "គ្មានរូបថត ឬជួរ; កម្មវិធីគេហទំព័រការងារអានបានងាយបំផុត" },
 ];
@@ -95,10 +126,12 @@ export const HEADINGS: Record<CvLang, Record<string, string>> = {
   en: {
     profile: "Profile", experience: "Experience", education: "Education", skills: "Skills", languages: "Languages",
     certificates: "Certificates", references: "References", contact: "Contact", present: "Present",
+    interests: "Interests", links: "Scan to connect",
   },
   km: {
     profile: "ប្រវត្តិសង្ខេប", experience: "បទពិសោធន៍ការងារ", education: "ការសិក្សា", skills: "ជំនាញ", languages: "ភាសា",
     certificates: "វិញ្ញាបនបត្រ", references: "អ្នកធានា", contact: "ទំនាក់ទំនង", present: "បច្ចុប្បន្ន",
+    interests: "ចំណូលចិត្ត", links: "ស្កេនដើម្បីភ្ជាប់",
   },
 };
 
@@ -124,17 +157,22 @@ export const EXAMPLE: ResumeData = {
     },
   ],
   education: [{ id: 1, degree: "Bachelor of Computer Science", school: "Example University", start: "2016", end: "2020", details: "" }],
-  skills: "React, TypeScript, Next.js, Tailwind CSS, Git, Figma",
+  skills: "React 90%, TypeScript 85%, Next.js 80%, Tailwind CSS 85%, Git 75%, Figma 60%",
   languages: "Khmer — Native\nEnglish — Fluent",
   certificates: "",
   references: "Available on request",
+  interests: "Photography, Travel, Reading",
+  socials: [
+    { id: 1, network: "linkedin", handle: "example-sokdara", qr: true },
+    { id: 2, network: "github", handle: "example-sokdara", qr: false },
+  ],
 };
 
 export const BLANK: ResumeData = {
   name: "", title: "", email: "", phone: "", location: "", website: "", photo: "", summary: "",
   experience: [{ id: 1, role: "", company: "", location: "", start: "", end: "", details: "" }],
   education: [{ id: 1, degree: "", school: "", start: "", end: "", details: "" }],
-  skills: "", languages: "", certificates: "", references: "",
+  skills: "", languages: "", certificates: "", references: "", interests: "", socials: [],
 };
 
 export const DEFAULT_DESIGN: ResumeDesign = { template: "modern", accent: ACCENTS[0], font: "sans", photoShape: "circle", cvLang: "en" };
@@ -143,6 +181,18 @@ export const nextId = (items: { id: number }[]) => items.reduce((max, item) => M
 
 export const lines = (text: string) => text.split("\n").map((line) => line.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean);
 export const list = (text: string) => text.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+
+/**
+ * An optional level typed after a skill or language: "Photoshop 80%", "Excel 4/5" or "English — 90%".
+ * Returns the name without the level and the level from 0 to 1, if one was given.
+ */
+export function withLevel(item: string): { name: string; level?: number } {
+  const percent = item.match(/^(.*?)[\s:–—-]*\(?(\d{1,3})\s*%\)?$/);
+  if (percent && percent[1].trim()) return { name: percent[1].trim(), level: Math.min(100, Number(percent[2])) / 100 };
+  const outOf = item.match(/^(.*?)[\s:–—-]*\(?([0-9]|10)\s*\/\s*(5|10)\)?$/);
+  if (outOf && outOf[1].trim()) return { name: outOf[1].trim(), level: Math.min(1, Number(outOf[2]) / Number(outOf[3])) };
+  return { name: item };
+}
 
 /** "2020 – 2022", "2022 – Present", or just one of them. */
 export function period(start: string, end: string, present: string, hasEntry = true): string {
@@ -174,6 +224,10 @@ export function normalizeResume(raw: unknown): ResumeData {
       id: exp.id, role: exp.role ?? "", company: exp.company ?? "", location: exp.location ?? "",
       start: exp.start ?? "", end: exp.end ?? "", details: exp.details ?? exp.desc ?? "",
     })),
+    interests: value.interests ?? "",
+    socials: (Array.isArray(value.socials) ? value.socials : [])
+      .filter((link): link is SocialLink => !!link && typeof link === "object" && !!socialNetwork(String(link.network)))
+      .map((link) => ({ id: Number(link.id) || 0, network: link.network, handle: String(link.handle ?? ""), qr: !!link.qr })),
     education: ((value.education ?? []) as (Partial<Education> & { id: number; year?: string })[]).map((edu) => ({
       id: edu.id, degree: edu.degree ?? "", school: edu.school ?? "", start: edu.start ?? "",
       end: edu.end ?? edu.year ?? "", details: edu.details ?? "",
