@@ -1,9 +1,11 @@
 // PDF and Word export for the Resume / CV Builder. PDF: html2canvas (MIT) + jsPDF (MIT), cutting pages between
 // entries. Word: docx (MIT), a real editable document with the same content and accent colour.
 
+import qrcodeLib from "qrcode-generator";
 import { downloadBlob } from "@/lib/download";
-import { A4_HEIGHT, A4_WIDTH, continuationFill, pageCuts } from "./_resume-preview";
-import { HEADINGS, lines, list, period, type ResumeData, type ResumeDesign } from "./_resume-data";
+import { A4_HEIGHT, A4_WIDTH, continuationFill, pageBackground, pageCuts } from "./_resume-preview";
+import { HEADINGS, lines, list, period, withLevel, type ResumeData, type ResumeDesign } from "./_resume-data";
+import { displayLink, profileUrl, socialNetwork } from "@/lib/social-links";
 
 export function fileBase(data: ResumeData): string {
   const name = data.name.trim().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "");
@@ -42,13 +44,13 @@ export async function exportPdf(page: HTMLElement, data: ResumeData, design: Res
     slice.height = Math.round(Math.min(A4_HEIGHT, sliceHeight + offset) * scale);
     const ctx = slice.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = design.template === "midnight" ? "#0f172a" : "#ffffff";
+    ctx.fillStyle = pageBackground(design);
     ctx.fillRect(0, 0, slice.width, slice.height);
     if (offset) {
       // Carry coloured columns and page backgrounds through the top margin.
       for (const fill of continuationFill(design)) {
         ctx.fillStyle = fill.color;
-        ctx.fillRect(0, 0, fill.width * scale, offset * scale);
+        ctx.fillRect((fill.x ?? 0) * scale, 0, fill.width * scale, offset * scale);
       }
     }
     ctx.drawImage(canvas, 0, start * scale, canvas.width, sliceHeight * scale, 0, offset * scale, canvas.width, sliceHeight * scale);
@@ -70,7 +72,7 @@ function dataUrlBytes(dataUrl: string): Uint8Array | null {
 
 /** Builds an editable .docx with the CV's content: name, contact, photo, then each section. */
 export async function exportDocx(data: ResumeData, design: ResumeDesign): Promise<void> {
-  const { AlignmentType, BorderStyle, Document, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } = await import("docx");
+  const { AlignmentType, BorderStyle, Document, ExternalHyperlink, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } = await import("docx");
   const h = HEADINGS[design.cvLang];
   const accent = design.accent.replace("#", "");
   const serif = design.font === "serif";
@@ -86,10 +88,22 @@ export async function exportDocx(data: ResumeData, design: ResumeDesign): Promis
   const bullets = (value: string) => lines(value).map((line) => new Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: [text(line)] }));
 
   const contact = [data.email, data.phone, data.location, data.website].filter((v) => v.trim()).join("  |  ");
+  const links = data.socials.map((link) => ({ ...link, url: profileUrl(link.network, link.handle) })).filter((link) => link.url);
   const nameParas = [
     new Paragraph({ children: [text(data.name || "Your name", { bold: true, size: 44, color: design.template === "ats" ? "111827" : accent })] }),
     ...(data.title ? [new Paragraph({ spacing: { after: 60 }, children: [text(data.title, { bold: true, size: 26 })] })] : []),
     ...(contact ? [new Paragraph({ children: [text(contact, { size: 19, color: "4B5563" })] })] : []),
+    ...(links.length
+      ? [
+          new Paragraph({
+            children: links.flatMap((link, i) => [
+              ...(i ? [text("  |  ", { size: 19, color: "4B5563" })] : []),
+              text(`${socialNetwork(link.network)?.name ?? ""}: `, { size: 19, color: "4B5563" }),
+              new ExternalHyperlink({ link: link.url, children: [new TextRun({ text: displayLink(link.url), font, size: 19, color: accent, underline: {} })] }),
+            ]),
+          }),
+        ]
+      : []),
   ];
   const photo = design.template !== "ats" && data.photo ? dataUrlBytes(data.photo) : null;
   const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
@@ -139,10 +153,27 @@ export async function exportDocx(data: ResumeData, design: ResumeDesign): Promis
       body.push(...bullets(edu.details));
     }
   }
-  if (list(data.skills).length) body.push(heading(h.skills), new Paragraph({ children: [text(list(data.skills).join(" · "))] }));
+  if (list(data.skills).length) body.push(heading(h.skills), new Paragraph({ children: [text(list(data.skills).map((item) => withLevel(item).name).join(" · "))] }));
   if (lines(data.languages).length) body.push(heading(h.languages), new Paragraph({ children: [text(lines(data.languages).join(" · "))] }));
   if (lines(data.certificates).length) body.push(heading(h.certificates), ...bullets(data.certificates));
+  if (list(data.interests).length) body.push(heading(h.interests), new Paragraph({ children: [text(list(data.interests).join(" · "))] }));
   if (data.references.trim()) body.push(heading(h.references), new Paragraph({ children: [text(data.references)] }));
+  const qrLinks = design.template === "ats" ? [] : links.filter((link) => link.qr).slice(0, 3);
+  if (qrLinks.length) {
+    body.push(
+      heading(h.links),
+      new Paragraph({
+        children: qrLinks.flatMap((link, i) => {
+          const png = dataUrlBytes(qrPng(link.url));
+          return [
+            ...(i ? [text("      ")] : []),
+            ...(png ? [new ImageRun({ type: "png", data: png, transformation: { width: 90, height: 90 } })] : []),
+            text(`  ${socialNetwork(link.network)?.name ?? ""}`, { size: 18, color: "4B5563" }),
+          ];
+        }),
+      }),
+    );
+  }
 
   const doc = new Document({
     creator: "123 Toolbox",
@@ -155,6 +186,26 @@ export async function exportDocx(data: ResumeData, design: ResumeDesign): Promis
     ],
   });
   downloadBlob(await Packer.toBlob(doc), `${fileBase(data)}.docx`);
+}
+
+/** A QR code as a PNG data URL (qrcode-generator, MIT), for the Word file. */
+function qrPng(value: string): string {
+  // Loaded with the rest of the export code; the preview draws its own SVG version.
+  const qr = qrcodeLib(0, "M");
+  qr.addData(value);
+  qr.make();
+  const count = qr.getModuleCount();
+  const cell = 8;
+  const quiet = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = (count + quiet * 2) * cell;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#111827";
+  for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+  return canvas.toDataURL("image/png");
 }
 
 /** Reads an uploaded photo, crops it to a centred square and shrinks it so it fits in browser storage. */

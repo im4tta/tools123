@@ -1,17 +1,21 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Camera, Eraser, FileDown, FileText, Plus, Printer, RotateCcw, Trash2, X } from "lucide-react";
-import { ToolShell, Field, TextInput, TextArea } from "@/components/ui/Shell";
+import Link from "next/link";
+import { ArrowDown, ArrowUp, Camera, Eraser, FileDown, FileText, Palette, Plus, Printer, QrCode, RotateCcw, Trash2, X } from "lucide-react";
+import { ToolShell, Field, TextInput, TextArea, Select } from "@/components/ui/Shell";
 import { Button } from "@/components/ui/Output";
 import { useToolState } from "@/lib/storage";
 import { useLanguage } from "@/components/LanguageProvider";
 import { toast } from "@/lib/toast";
 import { recordExport } from "@/lib/export";
+import { SOCIAL_NETWORKS, type SocialNetworkId } from "@/lib/social-links";
+import { toolHref } from "@/lib/toolRoutes";
 import {
   ACCENTS, BLANK, DEFAULT_DESIGN, EXAMPLE, FONTS, TEMPLATE_GROUPS, TEMPLATES, nextId, normalizeResume,
-  type Education, type Experience, type FontId, type ResumeData, type ResumeDesign, type TemplateGroup,
+  type Education, type Experience, type FontId, type ResumeData, type ResumeDesign, type SocialLink, type TemplateGroup,
 } from "./_resume-data";
 import { A4_HEIGHT, A4_WIDTH, ResumePage, pageCuts } from "./_resume-preview";
+import { BrandIcon } from "./_resume-parts";
 
 /** Writing fields use the reading font; the shared TextArea defaults to monospace. */
 const PROSE = { fontFamily: "inherit" } as const;
@@ -103,6 +107,8 @@ export default function ResumeBuilder() {
   const thumbData = data.name.trim() || data.experience.some((e) => e.role) ? data : EXAMPLE;
 
   const updateExp = (id: number, p: Partial<Experience>) => setData((d) => ({ ...d, experience: d.experience.map((e) => (e.id === id ? { ...e, ...p } : e)) }));
+  const updateLink = (id: number, p: Partial<SocialLink>) => setData((d) => ({ ...d, socials: d.socials.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
+  const qrCount = data.socials.filter((l) => l.qr && l.handle.trim()).length;
   const updateEdu = (id: number, p: Partial<Education>) => setData((d) => ({ ...d, education: d.education.map((e) => (e.id === id ? { ...e, ...p } : e)) }));
   function move<T>(items: T[], index: number, by: number): T[] {
     const next = [...items];
@@ -309,11 +315,60 @@ export default function ResumeBuilder() {
             </div>
           </Step>
 
-          <Step n={2} title={t("Profile", "ប្រវត្តិសង្ខេប")} hint={t("Two or three sentences: who you are and what you're good at.", "ពីរ ឬបីប្រយោគ៖ អ្នកជានរណា និងពូកែអ្វី។")}>
+          <Step
+            n={2}
+            title={t("Social links and QR codes", "តំណបណ្តាញសង្គម និងកូដ QR")}
+            hint={t("Links show with their icons. Turn on QR to print a code employers can scan (up to 3).", "តំណបង្ហាញជាមួយរូបតំណាង។ បើក QR ដើម្បីបោះពុម្ពកូដដែលនិយោជកអាចស្កេនបាន (រហូតដល់ 3)។")}
+          >
+            {data.socials.map((link) => (
+              <div key={link.id} className="space-y-2 rounded-lg border border-[var(--ground-line)] bg-[var(--ground)] p-3">
+                <div className="grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[var(--ink-dim)]"><BrandIcon network={link.network} size={18} /></span>
+                    <Select aria-label={t("Network", "បណ្តាញ")} value={link.network} onChange={(e) => updateLink(link.id, { network: e.target.value as SocialNetworkId })}>
+                      {SOCIAL_NETWORKS.map((n) => <option key={n.id} value={n.id}>{t(n.name, n.km)}</option>)}
+                    </Select>
+                  </div>
+                  <TextInput
+                    aria-label={t("Username or link", "ឈ្មោះអ្នកប្រើ ឬតំណ")}
+                    value={link.handle}
+                    onChange={(e) => updateLink(link.id, { handle: e.target.value })}
+                    placeholder={t("Username or full link", "ឈ្មោះអ្នកប្រើ ឬតំណពេញ")}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className={chip(link.qr)}
+                    aria-pressed={link.qr}
+                    disabled={!link.qr && qrCount >= 3}
+                    onClick={() => updateLink(link.id, { qr: !link.qr })}
+                  >
+                    <QrCode size={14} aria-hidden /> {t("QR code", "កូដ QR")}
+                  </button>
+                  {link.handle.trim() && (
+                    <Link className={ghostBtn} href={`${toolHref("qr-generator")}?social=${link.network}&handle=${encodeURIComponent(link.handle.trim())}`} target="_blank">
+                      <Palette size={14} aria-hidden /> {t("Style this QR", "រចនា QR នេះ")}
+                    </Link>
+                  )}
+                  <button type="button" className={`${iconBtn} ml-auto hover:text-[var(--danger)]`} onClick={() => setData((d) => ({ ...d, socials: d.socials.filter((l) => l.id !== link.id) }))} aria-label={t("Remove this link", "លុបតំណនេះ")}>
+                    <Trash2 size={16} aria-hidden />
+                  </button>
+                </div>
+              </div>
+            ))}
+            <button type="button" className={ghostBtn} onClick={() => setData((d) => ({ ...d, socials: [...d.socials, { id: nextId(d.socials), network: d.socials.length ? "facebook" : "linkedin", handle: "", qr: false }] }))}>
+              <Plus size={16} aria-hidden /> {t("Add a link", "បន្ថែមតំណ")}
+            </button>
+          </Step>
+
+          <Step n={3} title={t("Profile", "ប្រវត្តិសង្ខេប")} hint={t("Two or three sentences: who you are and what you're good at.", "ពីរ ឬបីប្រយោគ៖ អ្នកជានរណា និងពូកែអ្វី។")}>
             <TextArea rows={4} style={PROSE} value={data.summary} onChange={(e) => patch({ summary: e.target.value })} />
           </Step>
 
-          <Step n={3} title={t("Work experience", "បទពិសោធន៍ការងារ")} hint={t("Newest first. Leave End empty if you still work there.", "ថ្មីបំផុតមុន។ ទុក «បញ្ចប់» ទទេ ប្រសិនបើអ្នកនៅធ្វើការនៅទីនោះ។")}>
+          <Step n={4} title={t("Work experience", "បទពិសោធន៍ការងារ")} hint={t("Newest first. Leave End empty if you still work there.", "ថ្មីបំផុតមុន។ ទុក «បញ្ចប់» ទទេ ប្រសិនបើអ្នកនៅធ្វើការនៅទីនោះ។")}>
             {data.experience.map((exp, i) => (
               <div key={exp.id} className="space-y-3 rounded-lg border border-[var(--ground-line)] bg-[var(--ground)] p-3">
                 <div className="flex items-center justify-between gap-2">
@@ -345,7 +400,7 @@ export default function ResumeBuilder() {
             </button>
           </Step>
 
-          <Step n={4} title={t("Education", "ការសិក្សា")}>
+          <Step n={5} title={t("Education", "ការសិក្សា")}>
             {data.education.map((edu, i) => (
               <div key={edu.id} className="space-y-3 rounded-lg border border-[var(--ground-line)] bg-[var(--ground)] p-3">
                 <div className="flex items-center justify-between gap-2">
@@ -374,15 +429,18 @@ export default function ResumeBuilder() {
             </button>
           </Step>
 
-          <Step n={5} title={t("Skills and more", "ជំនាញ និងផ្សេងៗ")}>
-            <Field label="Skills" labelKm="ជំនាញ" hint="separate with commas" hintKm="បំបែកដោយសញ្ញាក្បៀស">
+          <Step n={6} title={t("Skills and more", "ជំនាញ និងផ្សេងៗ")}>
+            <Field label="Skills" labelKm="ជំនាញ" hint="separate with commas; add a level like 80% or 4/5 for bars" hintKm="បំបែកដោយសញ្ញាក្បៀស; បន្ថែមកម្រិតដូចជា 80% ឬ 4/5 ដើម្បីបង្ហាញរបារ">
               <TextArea rows={2} style={PROSE} value={data.skills} onChange={(e) => patch({ skills: e.target.value })} placeholder={t("e.g. Excel, Customer service, Accounting", "ឧ. Excel, សេវាអតិថិជន, គណនេយ្យ")} />
             </Field>
             <Field label="Languages" labelKm="ភាសា" hint="one per line" hintKm="មួយក្នុងមួយបន្ទាត់">
-              <TextArea rows={2} style={PROSE} value={data.languages} onChange={(e) => patch({ languages: e.target.value })} placeholder={t("e.g. Khmer — Native", "ឧ. ខ្មែរ — ភាសាកំណើត")} />
+              <TextArea rows={2} style={PROSE} value={data.languages} onChange={(e) => patch({ languages: e.target.value })} placeholder={t("e.g. Khmer — Native, or English 80%", "ឧ. ខ្មែរ — ភាសាកំណើត ឬ អង់គ្លេស 80%")} />
             </Field>
             <Field label="Certificates" labelKm="វិញ្ញាបនបត្រ" hint="one per line" hintKm="មួយក្នុងមួយបន្ទាត់">
               <TextArea rows={2} style={PROSE} value={data.certificates} onChange={(e) => patch({ certificates: e.target.value })} />
+            </Field>
+            <Field label="Interests" labelKm="ចំណូលចិត្ត" hint="separate with commas" hintKm="បំបែកដោយសញ្ញាក្បៀស">
+              <TextInput value={data.interests} onChange={(e) => patch({ interests: e.target.value })} placeholder={t("e.g. Reading, Football, Travel", "ឧ. អានសៀវភៅ, បាល់ទាត់, ធ្វើដំណើរ")} />
             </Field>
             <Field label="References" labelKm="អ្នកធានា">
               <TextArea rows={2} style={PROSE} value={data.references} onChange={(e) => patch({ references: e.target.value })} placeholder={t("e.g. Available on request", "ឧ. អាចផ្តល់ជូនតាមការស្នើសុំ")} />
@@ -417,7 +475,7 @@ export default function ResumeBuilder() {
 
       <div className="space-y-1 border-t border-[var(--ground-line)] pt-4 text-xs text-[var(--ink-dim)] print:hidden">
         <p className="font-semibold text-[var(--ink)]">{t("Source & credits", "ប្រភព និងការទទួលស្គាល់")}</p>
-        <p>{t("Layouts are original to 123 Toolbox. PDF: html2canvas (MIT) and jsPDF (MIT). Word: docx (MIT). Everything runs in your browser; nothing is uploaded.", "ប្លង់ជាការរចនាដើមរបស់ 123 Toolbox។ PDF៖ html2canvas (MIT) និង jsPDF (MIT)។ Word៖ docx (MIT)។ អ្វីៗទាំងអស់ដំណើរការក្នុងកម្មវិធីរុករករបស់អ្នក គ្មានអ្វីត្រូវបានផ្ទុកឡើងទេ។")}</p>
+        <p>{t("Layouts are original to 123 Toolbox. PDF: html2canvas (MIT) and jsPDF (MIT). Word: docx (MIT). QR codes: qrcode-generator (MIT). Social icons: Simple Icons (CC0); brand names and logos belong to their owners. Everything runs in your browser; nothing is uploaded.", "ប្លង់ជាការរចនាដើមរបស់ 123 Toolbox។ PDF៖ html2canvas (MIT) និង jsPDF (MIT)។ Word៖ docx (MIT)។ កូដ QR៖ qrcode-generator (MIT)។ រូបតំណាងបណ្តាញសង្គម៖ Simple Icons (CC0); ឈ្មោះ និងនិមិត្តសញ្ញាម៉ាកជាកម្មសិទ្ធិរបស់ម្ចាស់។ អ្វីៗទាំងអស់ដំណើរការក្នុងកម្មវិធីរុករករបស់អ្នក គ្មានអ្វីត្រូវបានផ្ទុកឡើងទេ។")}</p>
       </div>
     </ToolShell>
   );

@@ -9,9 +9,10 @@ import { useToolState } from "@/lib/storage";
 import { downloadBlob, downloadDataUrl } from "@/lib/download";
 import { useLanguage } from "@/components/LanguageProvider";
 import { recordExport, watermarkImageDataUrl } from "@/lib/export";
+import { SOCIAL_NETWORKS, type SocialNetworkId } from "@/lib/social-links";
 
 type QrType = "text" | "wifi" | "vcard" | "email" | "sms" | "phone" | "location" | "event" | "google" | "social";
-type SocialPlatform = "facebook" | "instagram" | "x" | "youtube" | "linkedin" | "tiktok" | "telegram" | "whatsapp" | "line";
+type SocialPlatform = SocialNetworkId;
 type Preset = "default" | "ocean" | "forest" | "lux" | "sunset" | "midnight" | "gold" | "rose" | "neon" | "cyber";
 type PixelShape = "square" | "circle" | "diamond" | "star" | "heart" | "leaf" | "hexagon" | "cross" | "triangle" | "dash";
 type EyeShape = "square" | "rounded" | "smooth" | "circle" | "leaf" | "diamond" | "hexagon" | "octagon";
@@ -120,17 +121,8 @@ const SOCIAL_ICONS: { id: SocialIcon; name: string; km: string }[] = [
 const GMAPS_PIN_PATH =
   "M96,8c38.11,0,69,30.89,69,69,0,14.15-4.26,27.31-11.57,38.26-14.46,21.66-37.07,37.94-48.72,61.23l-1.54,3.07c-1.48,2.96-4.33,4.44-7.18,4.44-2.85,0-5.69-1.48-7.17-4.44l-1.54-3.07c-11.65-23.29-34.25-39.57-48.71-61.23-7.31-10.95-11.57-24.11-11.57-38.26,0-38.11,30.89-69,69-69Z";
 
-const SOCIAL_PROFILES: { id: SocialPlatform; name: string; km: string; url: (handle: string) => string }[] = [
-  { id: "facebook", name: "Facebook", km: "ហ្វេសប៊ុក", url: (h) => `https://www.facebook.com/${h}` },
-  { id: "instagram", name: "Instagram", km: "អាំងស្តាក្រាម", url: (h) => `https://www.instagram.com/${h}` },
-  { id: "x", name: "X (Twitter)", km: "អ៊ិច (ធ្វីតធឺ)", url: (h) => `https://x.com/${h}` },
-  { id: "youtube", name: "YouTube", km: "យូធូប", url: (h) => `https://www.youtube.com/@${h}` },
-  { id: "linkedin", name: "LinkedIn", km: "លីងគីន", url: (h) => `https://www.linkedin.com/in/${h}` },
-  { id: "tiktok", name: "TikTok", km: "ទីគតុក", url: (h) => `https://www.tiktok.com/@${h}` },
-  { id: "telegram", name: "Telegram", km: "តេឡេក្រាម", url: (h) => `https://t.me/${h}` },
-  { id: "whatsapp", name: "WhatsApp", km: "វ៉ាត់សាប", url: (h) => `https://wa.me/${h}` },
-  { id: "line", name: "LINE", km: "លីន", url: (h) => `https://line.me/ti/p/${h}` },
-];
+/** Profile networks and URL patterns, shared with the CV builder. */
+const SOCIAL_PROFILES = SOCIAL_NETWORKS;
 
 const SOCIAL_PATHS: Record<Exclude<SocialIcon, "none" | "gmaps">, { d: string; fill: string }> = {
   facebook: {
@@ -803,6 +795,24 @@ export default function QrGenerator() {
   const [saved, setSaved] = useToolState<Partial<State>>("qr-generator:v3", {});
   const s = useMemo<State>(() => ({ ...initial, ...saved }), [saved]);
   const update = (patch: Partial<State>) => setSaved((prev) => ({ ...initial, ...prev, ...patch }));
+
+  // Opened from the CV builder's "Style this QR" link: ?social=<network>&handle=<handle or URL>.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const network = SOCIAL_PROFILES.find((p) => p.id === params.get("social"));
+    const handle = params.get("handle");
+    if (!network || !handle) return;
+    setSaved((prev) => ({ ...initial, ...prev, type: "social", socialPlatform: network.id, socialHandle: handle }));
+    // Tidy the address after the saved settings have loaded, so a reload doesn't undo later edits.
+    const timer = window.setTimeout(() => {
+      params.delete("social");
+      params.delete("handle");
+      const query = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [setSaved]);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoImg, setLogoImg] = useState<{ src: string; img: HTMLImageElement } | null>(null);

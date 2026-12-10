@@ -1076,8 +1076,8 @@ const TOOL_BLURBS: Record<string, ToolBlurb> = {
     km: "បង្ហាញថ្នាំង និងបន្ទាត់តភ្ជាប់ជាក្រាហ្វអន្តរកម្ម ដោយអាចអូស និងដាក់កណ្តុរ។",
   },
   "resume-builder": {
-    en: "Pick from six professional templates, add your photo and details, watch the A4 CV update live, then download it as PDF or Word.",
-    km: "ជ្រើសរើសពីគំរូអាជីពប្រាំមួយ បន្ថែមរូបថត និងព័ត៌មានរបស់អ្នក មើល CV ទំហំ A4 ប្តូរភ្លាមៗ រួចទាញយកជា PDF ឬ Word។",
+    en: "Pick from 30 professional and creative templates, add your photo, details and social links with QR codes, watch the A4 CV update live, then download it as PDF or Word.",
+    km: "ជ្រើសរើសពីគំរូអាជីព និងច្នៃប្រឌិតចំនួន 30 បន្ថែមរូបថត ព័ត៌មាន និងតំណបណ្តាញសង្គមជាមួយកូដ QR មើល CV ទំហំ A4 ប្តូរភ្លាមៗ រួចទាញយកជា PDF ឬ Word។",
   },
   "concrete-calculator": {
     en: "Estimate concrete volume and nominal cement, sand, and gravel for slabs, footings, and columns.",
@@ -1877,7 +1877,7 @@ const HOWTO_TOOLS: Record<string, string[]> = {
   "svg-path-inspector": ["Paste an SVG path d attribute", "Review the parsed commands and stats", "Check the live path preview"],
   "svg-pattern-generator": ["Pick a pattern type (dots, stripes, grid…)", "Set colors, sizes, and spacing", "Copy the SVG code"],
   "graph-visualizer": ["Paste edges (one per line, like A-B) or edit the sample graph", "Review the force-directed layout", "Drag nodes or hover for details"],
-  "resume-builder": ["Choose a template, colour and font", "Add your photo and fill in each step", "Check the live A4 preview", "Download as PDF or Word, or print"],
+  "resume-builder": ["Choose a template, colour and font", "Add your photo and fill in each step", "Add social links and turn on QR codes if you want them", "Check the live A4 preview", "Download as PDF or Word, or print"],
   "concrete-calculator": ["Choose the shape (slab, column, beam, footing)", "Enter the dimensions and mix ratio", "Read the volume and the cement/sand/gravel estimate"],
   "rebar-calculator": ["Pick a rebar diameter", "Enter length and quantity", "Read the weight, plus slab/beam quantity estimates"],
   "tile-calculator": ["Enter the floor or wall area", "Pick a tile size and joint width", "Set wastage % and tiles per box", "Read tiles and boxes needed"],
