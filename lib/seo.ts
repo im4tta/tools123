@@ -2027,7 +2027,7 @@ export function siteJsonLd() {
         "@type": "Organization",
         name: "123 Toolbox",
         url: BASE_URL,
-        logo: `${BASE_URL}/icon.svg`,
+        logo: `${BASE_URL}/icons/icon-512.png`,
         sameAs: ["https://github.com/im4tta/tools123"],
       },
       {
