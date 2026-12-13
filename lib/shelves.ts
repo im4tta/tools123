@@ -25,7 +25,7 @@ export const SHELVES: Shelf[] = [
   { id: "documents", label: "Documents & Office", khmer: "ការិយាល័យ", categories: ["office"], tint: "var(--shelf-documents)", examples: ["pdf-merge", "resume-builder", "qr-generator"] },
   { id: "media", label: "Images, Media & Design", khmer: "រូបភាព សំឡេង វីដេអូ និងរចនា", categories: ["images", "design", "audio", "video"], tint: "var(--shelf-media)", examples: ["background-remover", "image-optimizer", "video-trimmer"] },
   { id: "numbers", label: "Numbers, Time & Science", khmer: "គណិតវិទ្យា ពេលវេលា និងវិទ្យាសាស្ត្រ", categories: ["math", "time", "science"], tint: "var(--shelf-numbers)", examples: ["percentage-calculator", "age-calculator", "loan-calculator"] },
-  { id: "code", label: "Code, Network & Security", khmer: "អភិវឌ្ឍន៍ បណ្តាញ និងសុវត្ថិភាព", categories: ["dev", "network", "security"], tint: "var(--shelf-code)", examples: ["json-formatter", "password-generator", "whats-my-ip"] },
+  { id: "code", label: "Code, Network & Security", khmer: "អភិវឌ្ឍន៍ បណ្តាញ និងសុវត្ថិភាព", categories: ["dev", "network", "security"], tint: "var(--shelf-code)", examples: ["json-formatter", "hash", "whats-my-ip"] },
   { id: "cambodia", label: "Places, Knowledge & Family", khmer: "ភូមិសាស្ត្រ ចំណេះដឹង និងគ្រួសារ", categories: ["geo", "knowledge", "family"], tint: "var(--shelf-cambodia)", examples: ["province-lookup", "postal-code-finder", "pregnancy-due-date"] },
   { id: "play", label: "Fun & Games", khmer: "កំសាន្ត", categories: ["fun", "meta"], tint: "var(--shelf-play)", examples: ["meme-generator", "decision-wheel", "word-cloud"] },
 ];
