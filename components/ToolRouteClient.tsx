@@ -91,7 +91,7 @@ export function ToolRouteClient({ tool, related, toolCount, faq }: { tool: ToolR
     }
   }
   const placeholder = <ToolShellPlaceholder title={tool.title} khmerTitle={tool.khmerTitle} description={faq.what.en} descriptionKm={faq.what.km} />;
-  const toolPage = useMemo(() => ({ residency: tool.residency }), [tool.residency]);
+  const toolPage = useMemo(() => ({ residency: tool.residency, category: tool.category }), [tool.residency, tool.category]);
   const khmerTitle = tool.khmerTitle ?? tool.title;
   const shelf = shelfOfCategory(tool.category);
   const localizedTitle = mode === "en" ? tool.title : mode === "km" ? khmerTitle : `${tool.title} — ${khmerTitle}`;

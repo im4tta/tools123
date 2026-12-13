@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 import { Crosshair, Download, ImagePlus, Loader2, ScanLine, ClipboardPaste } from "lucide-react";
-import { ToolShell, Field, TextInput, TextArea, Select, Row } from "@/components/ui/Shell";
+import { ToolShell, Field, TextInput, TextArea, Select, Row, Workspace } from "@/components/ui/Shell";
 import { Button, Output } from "@/components/ui/Output";
 import { CopyButton } from "@/components/CopyButton";
 import { useToolState } from "@/lib/storage";
@@ -1059,14 +1059,48 @@ export default function QrGenerator() {
       description="Generate a scannable QR code for a link, Wi-Fi network, contact card, email, SMS, phone, location (pick it on a map), Google review, social profile, or event — styled locally with color presets, custom module and finder shapes, and a center logo, then export as high-resolution PNG or SVG. You can also upload an existing QR image to decode its content and redesign it."
       descriptionKm="បង្កើតកូដ QR ដែលអាចស្កេនបានសម្រាប់តំណ Wi-Fi កាតទំនាក់ទំនង អ៊ីមែល SMS ទូរស័ព្ទ ទីតាំង (ជ្រើសរើសលើផែនទី) ការពិនិត្យ Google ទម្រង់បណ្តាញសង្គម ឬព្រឹត្តិការណ៍ — រចនានៅលើឧបករណ៍ដោយមានពណ៌ប្រេសិត រាងម៉ូឌុល និងស៊ុមស្វែងរកផ្ទាល់ខ្លួន និងស្លាកកណ្តាល រួចនាំចេញជា PNG ឬ SVG គុណភាពខ្ពស់។ អ្នកក៏អាចផ្ទុករូបភាព QR ដែលមានស្រាប់ ដើម្បីអានខ្លឹមសារ និងរចនាឡើងវិញ។"
     >
-      <div className="lg:grid lg:h-[calc(100dvh-13rem)] lg:min-h-[440px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 lg:overflow-hidden">
-        <div className="space-y-5 lg:h-full lg:overflow-y-auto lg:pb-4 lg:pr-2">
-          <section className="rounded-md border border-[var(--gold-dim)]/40 bg-[var(--ground-raised)] p-3">
-            <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--gold-text)]">
-              <ScanLine size={14} />
-              {text("Scan & redesign an existing QR", "ស្កេន និងរចនាឡើងវិញនូវ QR ដែលមានស្រាប់")}
+      <Workspace
+        label="QR code preview"
+        labelKm="មើលកូដ QR ជាមុន"
+        preview={
+          <>
+          <div className="flex flex-col items-center justify-center rounded-md border border-[var(--ground-line)] p-4" style={{ background: s.bg }}>
+            {/* On phones the code is capped so the first controls still show under it. */}
+            <div className="w-full max-w-[12.5rem] lg:max-w-none">
+              <canvas
+                ref={canvasRef}
+                className="mx-auto aspect-square w-full rounded-sm"
+                style={{ maxWidth: s.size }}
+              />
             </div>
-            <p className="mb-2 text-xs leading-relaxed text-[var(--ink-dim)]">
+          </div>
+
+          <div className="flex gap-2">
+            <Button onClick={downloadPng}><Download size={13} className="mr-1.5 inline" />{text("PNG (high-res)", "PNG (គុណភាពខ្ពស់)")}</Button>
+            <Button onClick={downloadSvg} className="!bg-[var(--ground-raised)] !text-[var(--ink)] border border-[var(--ground-line)] hover:!bg-[var(--ground-raised-hi)]">
+              <Download size={13} className="mr-1.5 inline" />SVG
+            </Button>
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-dim)]">
+            <input
+              type="checkbox"
+              checked={includeWatermark}
+              onChange={(e) => setIncludeWatermark(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[var(--gold)]"
+            />
+            {text("Include 123tool.app watermark", "បញ្ចូល watermark 123tool.app")}
+          </label>
+          </>
+        }
+      >
+          {/* Importing an existing code is the less common path, so it starts folded; a pasted or uploaded image opens it. */}
+          <details className="tool-disclosure" open={Boolean(scanPreview || scanNote || decoded) || undefined}>
+            <summary>
+              <ScanLine size={15} aria-hidden />
+              {text("Import an existing QR to redesign it", "នាំចូល QR ដែលមានស្រាប់ ដើម្បីរចនាឡើងវិញ")}
+            </summary>
+            <p className="mb-2 mt-2 text-xs leading-relaxed text-[var(--ink-dim)]">
               {text("Upload a QR image (or paste one with Ctrl+V) to read its content and restyle it here — decoding happens locally, nothing leaves your device.", "ផ្ទុករូបភាព QR (ឬបិទភ្ជាប់ដោយ Ctrl+V) ដើម្បីអានខ្លឹមសារ ហើយរចនាឡើងវិញនៅទីនេះ — ការអានធ្វើនៅក្នុងឧបករណ៍ គ្មានអ្វីចាកចេញទេ។")}
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -1090,13 +1124,13 @@ export default function QrGenerator() {
             {decoded && (
               <div className="mt-2 rounded-md border border-[var(--ground-line)] bg-[var(--ground)] p-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium uppercase tracking-wide text-[var(--ink-dim)]">{text("Decoded content", "ខ្លឹមសារដែលបានអាន")}</span>
+                  <span className="text-xs font-medium text-[var(--ink-dim)]">{text("Decoded content", "ខ្លឹមសារដែលបានអាន")}</span>
                   <CopyButton text={decoded} compact />
                 </div>
                 <p className="mt-1 break-all font-mono-ui text-xs leading-relaxed text-[var(--ink)]">{decoded}</p>
               </div>
             )}
-          </section>
+          </details>
 
           <Field label="Content type">
             <Select
@@ -1347,35 +1381,7 @@ export default function QrGenerator() {
           {!matrix && value && (
             <Output label={text("Error", "កំហុស")} value={text("Content is too long to fit in a QR code. Shorten the text or use less error correction.", "ខ្លឹមសារវែងពេកមិនអាចដាក់ក្នុងកូដ QR បានទេ។ សូមកាត់អត្ថបទ ឬប្រើការកែកំហុសតិចជាងនេះ។")} error mono={false} />
           )}
-        </div>
-
-        <div className="mt-5 space-y-4 lg:mt-0 lg:flex lg:h-full lg:flex-col lg:overflow-y-auto">
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-md border border-[var(--ground-line)] p-4" style={{ background: s.bg }}>
-            <canvas
-              ref={canvasRef}
-              className="aspect-square w-full rounded-sm"
-              style={{ maxWidth: s.size, maxHeight: "100%" }}
-            />
-          </div>
-
-          <div className="flex gap-2">
-            <Button onClick={downloadPng}><Download size={13} className="mr-1.5 inline" />{text("PNG (high-res)", "PNG (គុណភាពខ្ពស់)")}</Button>
-            <Button onClick={downloadSvg} className="!bg-[var(--ground-raised)] !text-[var(--ink)] border border-[var(--ground-line)] hover:!bg-[var(--ground-raised-hi)]">
-              <Download size={13} className="mr-1.5 inline" />SVG
-            </Button>
-          </div>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-dim)]">
-            <input
-              type="checkbox"
-              checked={includeWatermark}
-              onChange={(e) => setIncludeWatermark(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--gold)]"
-            />
-            {text("Include 123tool.app watermark", "បញ្ចូល watermark 123tool.app")}
-          </label>
-        </div>
-      </div>
+      </Workspace>
       <p className="text-xs text-[var(--ink-faint)]">
         {text("QR scanning powered by jsQR (MIT) — github.com/cozmo/jsQR. QR generation by qrcode-generator (MIT).", "ការអាន QR ដោយប្រើ jsQR (MIT) — github.com/cozmo/jsQR។ ការបង្កើត QR ដោយ qrcode-generator (MIT)។")}
       </p>

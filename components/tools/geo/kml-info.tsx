@@ -24,7 +24,7 @@ export default function KmlInfo() {
 
   return (
     <ToolShell title="KML Placemark Inspector" description="Paste raw KML and list every Placemark's name and coordinates — a quick way to sanity-check exports before converting to GeoJSON.">
-      <Field label="KML"><TextArea rows={8} value={xml} onChange={(e) => setXml(e.target.value)} className="font-mono-ui" /></Field>
+      <Field label="KML"><TextArea mono rows={8} value={xml} onChange={(e) => setXml(e.target.value)} className="font-mono-ui" /></Field>
       <Output
         label={error || `${placemarks.length} placemark(s)`}
         value={placemarks.map((p) => `${p.name}\t${p.coords}`).join("\n")}

@@ -62,6 +62,31 @@ export function MobileBottomNav() {
     };
   }, []);
 
+  // The floating composer tucks away while the reader scrolls down a page and returns on any scroll up,
+  // so it never sits over the content being read.
+  useEffect(() => {
+    const root = document.documentElement;
+    let last = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        if (Math.abs(y - last) < 8) return;
+        if (y > last && y > 160) root.dataset.composerTucked = "1";
+        else delete root.dataset.composerTucked;
+        last = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      delete root.dataset.composerTucked;
+    };
+  }, [pathname]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (typing) root.dataset.typing = "1";

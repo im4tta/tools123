@@ -22,7 +22,7 @@ export default function GeojsonFormatter() {
 
   return (
     <ToolShell title="GeoJSON Formatter & Validator" description="Validate and pretty-print a GeoJSON Feature, FeatureCollection, or bare geometry, with a quick structural summary.">
-      <Field label="GeoJSON"><TextArea rows={8} value={input} onChange={(e) => setInput(e.target.value)} className="font-mono-ui" /></Field>
+      <Field label="GeoJSON"><TextArea mono rows={8} value={input} onChange={(e) => setInput(e.target.value)} className="font-mono-ui" /></Field>
       {summary && <Output label="Summary" value={summary} mono={false} />}
       <Output label={error ? "Parse error" : "Formatted"} value={output} error={error} />
     </ToolShell>

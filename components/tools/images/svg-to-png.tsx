@@ -100,7 +100,7 @@ export default function SvgToPng() {
       <div className="space-y-4">
         <input ref={fileRef} type="file" accept="image/svg+xml,.svg" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
         <Field label="SVG markup">
-          <TextArea rows={7} value={svg} onChange={(e) => setSvg(e.target.value)} className="font-mono-ui" />
+          <TextArea mono rows={7} value={svg} onChange={(e) => setSvg(e.target.value)} className="font-mono-ui" />
         </Field>
 
         <div className="flex items-center gap-2">

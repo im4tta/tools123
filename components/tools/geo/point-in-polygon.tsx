@@ -108,10 +108,10 @@ export default function PointInPolygon() {
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Field label="Polygon (GeoJSON or lat,lng per line)" labelKm="ពហុកោណ (GeoJSON ឬ lat,lng ក្នុងមួយបន្ទាត់)">
-          <TextArea rows={7} value={polyInput} onChange={(e) => setPolyInput(e.target.value)} className="font-mono-ui" />
+          <TextArea mono rows={7} value={polyInput} onChange={(e) => setPolyInput(e.target.value)} className="font-mono-ui" />
         </Field>
         <Field label="Points (lat,lng optional label — one per line)" labelKm="ចំណុច (lat,lng ស្លាកស្រេចចិត្ត — មួយបន្ទាត់មួយ)">
-          <TextArea rows={7} value={pointInput} onChange={(e) => setPointInput(e.target.value)} className="font-mono-ui" />
+          <TextArea mono rows={7} value={pointInput} onChange={(e) => setPointInput(e.target.value)} className="font-mono-ui" />
         </Field>
       </div>
 

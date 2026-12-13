@@ -30,7 +30,7 @@ export default function TextToBinary() {
           <option value="decode">Binary → Text</option>
         </Select>
       </Field>
-      <Field label="Input"><TextArea rows={4} value={input} onChange={(e) => setInput(e.target.value)} className="font-mono-ui" /></Field>
+      <Field label="Input"><TextArea mono rows={4} value={input} onChange={(e) => setInput(e.target.value)} className="font-mono-ui" /></Field>
       <Output label="Output" value={output} />
     </ToolShell>
   );

@@ -95,11 +95,11 @@ export default function ChartMaker() {
           </Select>
         </Field>
         <Field label="Labels" labelKm="ស្លាក" hint="Comma or new line" hintKm="សញ្ញាក្បៀស ឬបន្ទាត់ថ្មី">
-          <TextArea rows={3} value={labelInput} onChange={(event) => setLabelInput(event.target.value)} />
+          <TextArea mono rows={3} value={labelInput} onChange={(event) => setLabelInput(event.target.value)} />
         </Field>
       </Row>
       <Field label="Numeric values" labelKm="តម្លៃលេខ" hint="Comma or space separated" hintKm="បំបែកដោយក្បៀស ឬដកឃ្លា">
-        <TextArea rows={3} value={valueInput} onChange={(event) => setValueInput(event.target.value)} />
+        <TextArea mono rows={3} value={valueInput} onChange={(event) => setValueInput(event.target.value)} />
       </Field>
 
       {parsed.error ? (

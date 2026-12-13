@@ -169,6 +169,10 @@
   --shelf-khmer: #9a6a0c; --shelf-documents: #2140d4; --shelf-media: #7b3fc4; --shelf-numbers: #1f7a4d;
   --shelf-code: #3d4a63; --shelf-cambodia: #0f7c84; --shelf-play: #c2335b;
 }
+/* Brand latch yellow (the toolbox icon's clasp): highlights only (tool of the day, "New", the active tab).
+   --latch fills a shape, --latch-ink is text on that fill, --latch-text is yellow-family text that stays readable on the ground. */
+:root, [data-theme="light"] { --latch: #f9b204; --latch-ink: #1c1400; --latch-text: #7a5300; }
+[data-theme="dark"] { --latch: #f9b204; --latch-ink: #1c1400; --latch-text: #f7c64a; }
 [data-theme="dark"] {
   --shelf-khmer: #e0b44c; --shelf-documents: #8ea2ff; --shelf-media: #c4a2f2; --shelf-numbers: #6cc597;
   --shelf-code: #a8b5cc; --shelf-cambodia: #5fc9cf; --shelf-play: #f08aa6;
@@ -569,15 +573,51 @@ a.tool-card:focus-visible {
   align-items: center;
   gap: 0.5rem;
 }
-/* A dot in the tool's shelf colour (set as --shelf on the card), so cards are easier to tell apart at a glance. */
-.tool-card-title::before {
-  content: "";
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 0.15rem;
-  background: var(--shelf, transparent);
+/* A category icon on a square tinted with the tool's shelf colour (--shelf on the card). The icon is a CSS mask
+   (Lucide, ISC) set per category below, so ~940 cards don't each carry an inline SVG. */
+.tool-card-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.65rem;
+  align-items: center;
 }
+.tool-card-icon {
+  grid-row: span 2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--shelf, var(--gold)) 13%, transparent);
+}
+.tool-card-icon::before {
+  content: "";
+  width: 1.05rem;
+  height: 1.05rem;
+  background-color: var(--shelf, var(--gold));
+  -webkit-mask: var(--cat-icon) center / contain no-repeat;
+  mask: var(--cat-icon) center / contain no-repeat;
+}
+/* Category icons: Lucide (ISC), https://lucide.dev */
+.tool-card[data-cat="dev"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 16 4-4-4-4'/%3E%3Cpath d='m6 8-4 4 4 4'/%3E%3Cpath d='m14.5 4-5 16'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="khmer"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 6 6'/%3E%3Cpath d='m4 14 6-6 2-3'/%3E%3Cpath d='M2 5h12'/%3E%3Cpath d='M7 2h1'/%3E%3Cpath d='m22 22-5-10-5 10'/%3E%3Cpath d='M14 18h6'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="geo"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0'/%3E%3Ccircle cx='12' cy='8' r='2'/%3E%3Cpath d='M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="text"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16'/%3E%3Cpath d='M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2'/%3E%3Cpath d='M9 20h6'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="math"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='16' height='20' x='4' y='2' rx='2'/%3E%3Cline x1='8' x2='16' y1='6' y2='6'/%3E%3Cline x1='16' x2='16' y1='14' y2='18'/%3E%3Cpath d='M16 10h.01'/%3E%3Cpath d='M12 10h.01'/%3E%3Cpath d='M8 10h.01'/%3E%3Cpath d='M12 14h.01'/%3E%3Cpath d='M8 14h.01'/%3E%3Cpath d='M12 18h.01'/%3E%3Cpath d='M8 18h.01'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="network"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='16' y='16' width='6' height='6' rx='1'/%3E%3Crect x='2' y='16' width='6' height='6' rx='1'/%3E%3Crect x='9' y='2' width='6' height='6' rx='1'/%3E%3Cpath d='M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3'/%3E%3Cpath d='M12 12V8'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="security"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="design"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z'/%3E%3Ccircle cx='13.5' cy='6.5' r='.5' fill='currentColor'/%3E%3Ccircle cx='17.5' cy='10.5' r='.5' fill='currentColor'/%3E%3Ccircle cx='6.5' cy='12.5' r='.5' fill='currentColor'/%3E%3Ccircle cx='8.5' cy='7.5' r='.5' fill='currentColor'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="science"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2'/%3E%3Cpath d='M6.453 15h11.094'/%3E%3Cpath d='M8.5 2h7'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="time"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="office"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'/%3E%3Crect width='20' height='14' x='2' y='6' rx='2'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="images"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2' ry='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="audio"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10v3'/%3E%3Cpath d='M6 6v11'/%3E%3Cpath d='M10 3v18'/%3E%3Cpath d='M14 8v7'/%3E%3Cpath d='M18 5v13'/%3E%3Cpath d='M22 10v3'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="video"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12.296 3.464 3.02 3.956'/%3E%3Cpath d='M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z'/%3E%3Cpath d='M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpath d='m6.18 5.276 3.1 3.899'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="meta"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="family"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Cpath d='M16 3.128a4 4 0 0 1 0 7.744'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="fun"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.8 11.3 2 22l10.7-3.79'/%3E%3Cpath d='M4 3h.01'/%3E%3Cpath d='M22 8h.01'/%3E%3Cpath d='M15 2h.01'/%3E%3Cpath d='M22 20h.01'/%3E%3Cpath d='m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10'/%3E%3Cpath d='m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17'/%3E%3Cpath d='m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7'/%3E%3Cpath d='M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z'/%3E%3C/svg%3E"); }
+.tool-card[data-cat="knowledge"] { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v16'/%3E%3Cpath d='M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z'/%3E%3C/svg%3E"); }
 .tool-card-blurb {
   margin-top: 0.2rem;
   display: -webkit-box;
@@ -591,14 +631,34 @@ a.tool-card:focus-visible {
 }
 
 /* Home discovery (components/DiscoverySection.tsx) */
-.discover-today {
-  position: relative;
-  overflow: hidden;
-  padding: 1.25rem 1.25rem 1.35rem;
-  border: 1px solid color-mix(in srgb, var(--shelf) 35%, var(--ground-line));
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--shelf) 9%, var(--ground));
+.today-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  margin-top: 1.25rem;
+  padding: 0.85rem 0.9rem 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--shelf) 30%, var(--ground-line));
+  border-left: 4px solid var(--latch);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--shelf) 7%, var(--ground));
 }
+.today-strip-label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; color: var(--latch-text); }
+.today-strip-title { display: block; margin-top: 0.15rem; font-family: var(--font-display, inherit); font-size: 1.05rem; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.today-strip-title:hover { color: var(--gold-text); }
+.today-strip-blurb { margin-top: 0.15rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: 0.8125rem; color: var(--ink-dim); }
+.today-shuffle {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--ground-line);
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--ink-dim);
+  transition: color 0.12s, border-color 0.12s;
+}
+.today-shuffle:hover { color: var(--ink); border-color: var(--gold); }
 .discover-try {
   display: inline-flex;
   align-items: center;
@@ -606,29 +666,14 @@ a.tool-card:focus-visible {
   min-height: 2.75rem;
   padding: 0 1.1rem;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--gold);
+  color: var(--on-gold);
   font-weight: 600;
   font-size: 0.9rem;
   transition: opacity 0.12s, transform 0.12s;
 }
 .discover-try:hover { opacity: 0.88; }
 .discover-try:active { transform: scale(0.97); }
-.discover-surprise {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 7rem;
-  padding: 1.25rem;
-  border: 1px dashed var(--ground-line);
-  border-radius: 1.25rem;
-  background: var(--ground-raised);
-  color: var(--ink);
-  text-align: left;
-  transition: border-color 0.12s, background 0.12s;
-}
 /* Shelf: tools tried so far (components/TriedProgress.tsx) */
 .tried-bar { height: 0.6rem; border-radius: 999px; background: var(--ground-raised-hi); overflow: hidden; }
 .tried-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--shelf, var(--gold)); transition: width 0.4s; }
@@ -636,7 +681,6 @@ a.tool-card:focus-visible {
 .tried-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--ground-line); border-radius: 1rem; background: var(--ground); }
 .tried-next { display: inline-flex; flex: none; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.8rem; border-radius: 999px; background: var(--ground-raised); color: var(--ink); font-size: 0.8125rem; font-weight: 600; }
 .tried-next:hover { background: var(--ground-raised-hi); }
-.discover-surprise:hover { border-color: var(--ink-faint); background: var(--ground-raised-hi); }
 .tool-card-fav {
   flex-shrink: 0;
   border-radius: 0.25rem;
@@ -874,8 +918,9 @@ a.tool-card:focus-visible {
    App shell (Home / Explore / Shelf): top bar, Ask hero, shelves.
    Colours come from the theme variables, so every accent applies.
    ============================================================ */
-.app-brand { color: var(--gold-text); letter-spacing: -0.01em; }
-.app-brand:hover { color: var(--gold-hover); }
+.app-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); letter-spacing: -0.01em; }
+.app-brand:hover { color: var(--gold-text); }
+.app-brand-mark { width: 28px; height: 28px; border-radius: 7px; flex: none; }
 .app-nav-link {
   border-radius: 999px;
   padding: 0.3rem 0.8rem;
@@ -884,7 +929,7 @@ a.tool-card:focus-visible {
   transition: color 0.15s ease, background 0.15s ease;
 }
 .app-nav-link:hover { color: var(--ink); background: var(--ground-raised); }
-.app-nav-link[aria-current="page"] { color: var(--ink); font-weight: 600; background: var(--ground-raised); }
+.app-nav-link[aria-current="page"] { color: var(--ink); font-weight: 600; background: var(--ground-raised); box-shadow: inset 0 -2px 0 var(--latch); }
 .app-ask-button {
   display: inline-flex;
   align-items: center;
@@ -958,8 +1003,8 @@ a.tool-card:focus-visible {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--gold);
+  color: var(--on-gold);
   transition: transform 0.12s, opacity 0.12s;
 }
 .composer-go:hover { opacity: 0.88; }
@@ -1037,6 +1082,7 @@ a.tool-card:focus-visible {
 .shelf-tile:hover { transform: translateY(-1px); border-color: var(--shelf); }
 .shelf-tile-name { font-weight: 600; font-size: 0.9rem; color: var(--ink); line-height: 1.35; }
 .shelf-tile-count { font-size: 0.75rem; color: var(--ink-dim); }
+.shelf-tile-examples { margin-top: 0.3rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.75rem; line-height: 1.45; color: var(--ink-faint); }
 .shelf-dot { display: inline-block; height: 0.6rem; width: 0.6rem; flex: none; border-radius: 0.2rem; background: var(--shelf); }
 
 .home-main .tool-card { border-radius: 12px; }
@@ -1154,3 +1200,21 @@ input[type="datetime-local"] {
     min-height: 1.25rem;
   }
 }
+
+/* Result-first tool layout (Workspace in components/ui/Shell.tsx). */
+.tool-workspace { display: flex; flex-direction: column; gap: 1.25rem; }
+.tool-workspace-controls { min-width: 0; display: flex; flex-direction: column; gap: 1.25rem; }
+.tool-workspace-preview { min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+@media (min-width: 1024px) {
+  .tool-workspace { display: grid; grid-template-columns: minmax(0, 1fr) var(--workspace-preview, 400px); align-items: start; gap: 1.5rem; }
+  .tool-workspace-preview { grid-column: 2; grid-row: 1; position: sticky; top: 5rem; max-height: calc(100dvh - 6rem); overflow-y: auto; }
+  .tool-workspace-controls { grid-column: 1; grid-row: 1; }
+}
+/* A folded secondary section inside a tool (e.g. importing an existing QR). */
+.tool-disclosure { border: 1px solid var(--ground-line); border-radius: 0.6rem; background: var(--ground-raised); padding: 0 0.85rem; }
+.tool-disclosure[open] { padding-bottom: 0.85rem; }
+.tool-disclosure > summary { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; list-style: none; font-size: 0.8125rem; font-weight: 600; color: var(--ink); }
+.tool-disclosure > summary::-webkit-details-marker { display: none; }
+.tool-disclosure > summary::after { content: ""; margin-left: auto; width: 0.45rem; height: 0.45rem; border-right: 2px solid var(--ink-dim); border-bottom: 2px solid var(--ink-dim); transform: rotate(45deg); transition: transform 0.15s; }
+.tool-disclosure[open] > summary::after { transform: rotate(225deg); }
+.tool-disclosure > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 0.4rem; }

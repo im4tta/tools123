@@ -53,7 +53,7 @@ export default function KhqrDecoder() {
         hint={t("the text a KHQR scans to", "អត្ថបទដែល KHQR ស្កេនចេញ")}
         hintKm="អត្ថបទដែល KHQR ស្កេនចេញ"
       >
-        <TextArea
+        <TextArea mono
           value={input}
           onChange={(e) => setInput(e.target.value)}
           rows={4}
