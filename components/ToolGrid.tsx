@@ -74,7 +74,7 @@ export function ToolGrid({
         const blurb = showBlurb && hasToolBlurb(tool.id) ? cachedBlurb(tool) : null;
         return (
           // Card styles live in globals.css (.tool-card*) to keep ~940 cards' markup small.
-          <div key={tool.id} className="tool-card" style={{ ["--shelf" as string]: shelfOfCategory(tool.category).tint }}>
+          <div key={tool.id} className="tool-card" data-cat={tool.category} style={{ ["--shelf" as string]: shelfOfCategory(tool.category).tint }}>
             {/* Real crawlable link to the tool's canonical URL; left-click keeps the
                 in-page SPA behaviour, while modified/middle clicks open a new tab. */}
             <a
@@ -82,14 +82,15 @@ export function ToolGrid({
               onClick={(event) => openInPage(event, tool.id)}
               className="tool-card-link"
             >
+              <span className="tool-card-icon" aria-hidden />
               <span className="tool-card-title">{t(tool.title, tool.khmerTitle ?? tool.title)}
               {showNewBadge && (
-                <span className="new-tool-badge shrink-0 rounded border border-[var(--gold-dim)] px-1 py-0.5 text-[9px] font-semibold leading-none text-[var(--gold-text)]">
+                <span className="new-tool-badge shrink-0 rounded bg-[var(--latch)] px-1 py-0.5 text-[9px] font-bold leading-none text-[var(--latch-ink)]">
                   {t("NEW", "ថ្មី")}
                 </span>
               )}</span>
               {blurb && <span className="tool-card-blurb">{t(blurb.en, blurb.km)}</span>}
-              {showCredits && tool.localProject && <span className="mt-0.5 block truncate text-[10px] text-[var(--ink-faint)]">{tool.localProject.author} · {tool.localProject.license}{tool.localProject.relationship === "inspired" ? " · Inspired / independent" : tool.localProject.relationship === "adapted" ? " · Adapted" : tool.localProject.relationship === "integrated" ? " · Integrated" : ""}</span>}
+              {showCredits && tool.localProject && <span className="col-start-2 mt-0.5 block truncate text-[10px] text-[var(--ink-faint)]">{tool.localProject.author} · {tool.localProject.license}{tool.localProject.relationship === "inspired" ? " · Inspired / independent" : tool.localProject.relationship === "adapted" ? " · Adapted" : tool.localProject.relationship === "integrated" ? " · Integrated" : ""}</span>}
             </a>
             {showCredits && tool.localProject && <a href={tool.localProject.repository} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="shrink-0 rounded px-1.5 py-1 text-[10px] text-[var(--ink-faint)] underline hover:text-[var(--gold-text)]">{creditHost(tool.localProject.repository) ?? t("Source", "ប្រភព")}</a>}
             <button

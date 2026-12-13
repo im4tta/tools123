@@ -170,8 +170,60 @@ export function removeToolFromCollection(collection: ToolCollection, toolId: str
  * Mirrors the useState(initial) signature so it's a drop-in replacement.
  */
 export function useToolState<T>(id: string, initial: T) {
-  const { value, setValue } = useLocalStorage<T>(STORAGE_KEYS.toolState(id), initial);
-  return [value, setValue] as const;
+  const { value, setValue, clear } = useLocalStorage<T>(STORAGE_KEYS.toolState(id), initial);
+  // Register this key so the page's "Saved on this device · Reset" note (ToolShell) knows what the tool keeps,
+  // and can wipe it back to the tool's starting values.
+  useEffect(() => {
+    toolStateKeys.set(id, (toolStateKeys.get(id) ?? 0) + 1);
+    notifyToolState();
+    window.addEventListener(TOOL_STATE_RESET_EVENT, clear);
+    return () => {
+      const left = (toolStateKeys.get(id) ?? 1) - 1;
+      if (left > 0) toolStateKeys.set(id, left);
+      else toolStateKeys.delete(id);
+      window.removeEventListener(TOOL_STATE_RESET_EVENT, clear);
+      notifyToolState();
+    };
+  }, [id, clear]);
+  const set = useCallback(
+    (next: T | ((prev: T) => T)) => {
+      setValue(next);
+      notifyToolState();
+    },
+    [setValue]
+  );
+  return [value, set] as const;
+}
+
+/** Tool-state ids used by the tools on the current page (a count per id, since several hooks can share one). */
+const toolStateKeys = new Map<string, number>();
+const toolStateListeners = new Set<() => void>();
+const TOOL_STATE_RESET_EVENT = "toolbox123:reset-tool-state";
+function notifyToolState() {
+  toolStateListeners.forEach((listener) => listener());
+}
+
+/** Whether any tool on this page has saved state in this browser. */
+export function hasSavedToolState(): boolean {
+  if (typeof window === "undefined") return false;
+  for (const id of toolStateKeys.keys()) {
+    if (window.localStorage.getItem(`${PREFIX}${STORAGE_KEYS.toolState(id)}`) !== null) return true;
+  }
+  return false;
+}
+
+/** Calls `listener` whenever a tool on this page registers, unregisters or changes its saved state. */
+export function subscribeToolState(listener: () => void): () => void {
+  toolStateListeners.add(listener);
+  return () => {
+    toolStateListeners.delete(listener);
+  };
+}
+
+/** Clears every saved tool state on this page and puts each tool back to its starting values. */
+export function resetToolState() {
+  window.dispatchEvent(new Event(TOOL_STATE_RESET_EVENT));
+  notifyToolState();
 }
 
 /**

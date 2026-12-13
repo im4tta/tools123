@@ -40,7 +40,11 @@ export function AppTopNav() {
   return (
     <header className="sticky-nav app-top-nav" data-scrolled={scrolled}>
       <div className="app-top-nav-inner mx-auto flex max-w-[77rem] items-center gap-2 px-5 py-2 sm:gap-5 sm:px-10">
-        <Link href="/" aria-label={t("123 Toolbox home", "ទំព័រដើម ១២៣ Toolbox")} className="app-brand shrink-0 font-display text-base font-bold">១២៣</Link>
+        <Link href="/" aria-label={t("123 Toolbox home", "ទំព័រដើម ១២៣ Toolbox")} className="app-brand shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a 72px static mark; next/image adds nothing here */}
+          <img src="/brand/mark-72.png" alt="" width={28} height={28} className="app-brand-mark" />
+          <span className="app-brand-word hidden font-display text-[0.95rem] font-bold sm:inline">123 Toolbox</span>
+        </Link>
         <nav aria-label={t("Main", "ម៉ឺនុយមេ")} className="hidden items-center gap-1 sm:flex">
           {APP_DESTINATIONS.map((item) => {
             const current = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);

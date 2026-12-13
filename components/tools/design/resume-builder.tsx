@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Camera, Eraser, FileDown, FileText, Palette, Plus, Printer, QrCode, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, CopyPlus, Eraser, FileDown, FileText, Palette, Plus, Printer, QrCode, RotateCcw, Trash2, X } from "lucide-react";
 import { ToolShell, Field, TextInput, TextArea, Select } from "@/components/ui/Shell";
 import { Button } from "@/components/ui/Output";
-import { useToolState } from "@/lib/storage";
+import { STORAGE_KEYS, useLocalStorage, useToolState } from "@/lib/storage";
 import { useLanguage } from "@/components/LanguageProvider";
 import { toast } from "@/lib/toast";
 import { recordExport } from "@/lib/export";
@@ -17,15 +17,18 @@ import {
 import { A4_HEIGHT, A4_WIDTH, ResumePage, pageCuts } from "./_resume-preview";
 import { BrandIcon } from "./_resume-parts";
 
-/** Writing fields use the reading font; the shared TextArea defaults to monospace. */
-const PROSE = { fontFamily: "inherit" } as const;
-
 const chip = (active: boolean) =>
   `ui-touch inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition ${
     active ? "border-[var(--gold)] bg-[var(--gold)] text-[var(--on-gold)]" : "border-[var(--ground-line)] text-[var(--ink-dim)] hover:text-[var(--ink)]"
   }`;
 const ghostBtn =
   "ui-touch inline-flex items-center gap-1.5 rounded-md border border-[var(--ground-line)] px-3 py-2 text-sm text-[var(--ink-dim)] transition hover:text-[var(--ink)] disabled:opacity-50";
+/** A CV kept in "My CVs": the editor works on one copy at a time (resume-builder:state / :design). */
+type SavedCv = { id: string; label: string; data: ResumeData; design: ResumeDesign; savedAt: string };
+const MAX_SAVED_CVS = 8;
+// Photos are stored as data URLs, so the list is capped well below the browser's ~5 MB storage limit.
+const MAX_LIBRARY_CHARS = 3_500_000;
+
 const iconBtn =
   "ui-touch flex items-center justify-center rounded-md p-2 text-[var(--ink-dim)] transition hover:bg-[var(--ground)] hover:text-[var(--ink)] disabled:opacity-30";
 
@@ -91,6 +94,9 @@ export default function ResumeBuilder() {
   const { text: t } = useLanguage();
   const [saved, setSaved] = useToolState<ResumeData>("resume-builder:state", EXAMPLE);
   const [design, setDesign] = useToolState<ResumeDesign>("resume-builder:design", DEFAULT_DESIGN);
+  // Not a useToolState: the page's "Reset" clears the open CV, never the whole list of saved ones.
+  const { value: library, setValue: setLibrary } = useLocalStorage<SavedCv[]>(STORAGE_KEYS.toolState("resume-builder:library"), []);
+  const [activeCv, setActiveCv] = useToolState<string>("resume-builder:active", "");
   const data = useMemo(() => normalizeResume(saved), [saved]);
   const setData = (update: (d: ResumeData) => ResumeData) => setSaved((current) => update(normalizeResume(current)));
   const patch = (p: Partial<ResumeData>) => setData((d) => ({ ...d, ...p }));
@@ -105,6 +111,59 @@ export default function ResumeBuilder() {
   const placeholderName = t("Your name", "ឈ្មោះរបស់អ្នក");
   const pageLabel = useMemo(() => (page: number) => t(`Page ${page}`, `ទំព័រ ${page}`), [t]);
   const thumbData = data.name.trim() || data.experience.some((e) => e.role) ? data : EXAMPLE;
+
+  // "My CVs": the working copy is the truth for the open CV; it is written back to the list when you save,
+  // switch to another CV or make a copy.
+  const cvLabel = (d: ResumeData, taken: string[]) => {
+    const base = d.name.trim() || t("Untitled CV", "CV គ្មានចំណងជើង");
+    let label = base;
+    for (let n = 2; taken.includes(label); n++) label = `${base} (${n})`;
+    return label;
+  };
+  const writeLibrary = (next: SavedCv[]) => {
+    if (JSON.stringify(next).length > MAX_LIBRARY_CHARS) {
+      toast(t("Not enough room on this device. Delete a saved CV or use a smaller photo.", "ទំហំផ្ទុកលើឧបករណ៍នេះមិនគ្រប់គ្រាន់។ សូមលុប CV ដែលបានរក្សាទុក ឬប្រើរូបថតតូចជាងនេះ។"), "error");
+      return false;
+    }
+    setLibrary(next);
+    return true;
+  };
+  const withCurrent = (list: SavedCv[]) =>
+    list.map((cv) => (cv.id === activeCv ? { ...cv, data, design: fullDesign, savedAt: new Date().toISOString() } : cv));
+  const saveCopy = () => {
+    if (library.length >= MAX_SAVED_CVS) {
+      toast(t(`You can keep up to ${MAX_SAVED_CVS} CVs. Delete one first.`, `អ្នកអាចរក្សាទុក CV បានរហូតដល់ ${MAX_SAVED_CVS}។ សូមលុបមួយជាមុនសិន។`), "error");
+      return;
+    }
+    const id = `cv-${Date.now().toString(36)}`;
+    const entry: SavedCv = { id, label: cvLabel(data, library.map((cv) => cv.label)), data, design: fullDesign, savedAt: new Date().toISOString() };
+    if (writeLibrary([...withCurrent(library), entry])) {
+      setActiveCv(id);
+      toast(t(`Saved as “${entry.label}”`, `បានរក្សាទុកជា «${entry.label}»`), "success");
+    }
+  };
+  const openCv = (id: string) => {
+    const target = library.find((cv) => cv.id === id);
+    if (!target || id === activeCv) return;
+    if (activeCv && !writeLibrary(withCurrent(library))) return;
+    setSaved(target.data);
+    setDesign(target.design);
+    setActiveCv(id);
+  };
+  const deleteCv = () => {
+    const target = library.find((cv) => cv.id === activeCv);
+    if (!target) return;
+    if (!window.confirm(t(`Delete “${target.label}” from this device?`, `លុប «${target.label}» ចេញពីឧបករណ៍នេះ?`))) return;
+    setLibrary(library.filter((cv) => cv.id !== activeCv));
+    setActiveCv("");
+  };
+  const activeEntry = library.find((cv) => cv.id === activeCv);
+  /** Starting over keeps the open CV in the list as it was, then works on a new unsaved one. */
+  const startFresh = (next: ResumeData) => {
+    if (activeEntry && !writeLibrary(withCurrent(library))) return;
+    setActiveCv("");
+    setSaved(next);
+  };
 
   const updateExp = (id: number, p: Partial<Experience>) => setData((d) => ({ ...d, experience: d.experience.map((e) => (e.id === id ? { ...e, ...p } : e)) }));
   const updateLink = (id: number, p: Partial<SocialLink>) => setData((d) => ({ ...d, socials: d.socials.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
@@ -251,11 +310,28 @@ export default function ResumeBuilder() {
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         {/* On phones the download buttons sit with the preview instead. */}
         <div className="hidden lg:block">{actions}</div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={ghostBtn} onClick={() => setSaved(BLANK)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink-dim)]">
+            {t("My CVs", "CV របស់ខ្ញុំ")}
+            <Select className="!w-auto min-w-[10rem]" value={activeEntry ? activeCv : ""} onChange={(e) => openCv(e.target.value)} aria-label={t("Open a saved CV", "បើក CV ដែលបានរក្សាទុក")}>
+              {!activeEntry && <option value="">{t("Not saved yet", "មិនទាន់រក្សាទុក")}</option>}
+              {library.map((cv) => (
+                <option key={cv.id} value={cv.id}>{cv.label}</option>
+              ))}
+            </Select>
+          </label>
+          <button type="button" className={ghostBtn} onClick={saveCopy}>
+            <CopyPlus size={16} aria-hidden /> {activeEntry ? t("Save a copy", "រក្សាទុកច្បាប់ចម្លង") : t("Save this CV", "រក្សាទុក CV នេះ")}
+          </button>
+          {activeEntry && (
+            <button type="button" className={`${ghostBtn} hover:!text-[var(--danger)]`} onClick={deleteCv} aria-label={t(`Delete “${activeEntry.label}”`, `លុប «${activeEntry.label}»`)}>
+              <Trash2 size={16} aria-hidden />
+            </button>
+          )}
+          <button type="button" className={ghostBtn} onClick={() => startFresh(BLANK)}>
             <Eraser size={16} aria-hidden /> {t("Start blank", "ចាប់ផ្តើមទទេ")}
           </button>
-          <button type="button" className={ghostBtn} onClick={() => setSaved(EXAMPLE)}>
+          <button type="button" className={ghostBtn} onClick={() => startFresh(EXAMPLE)}>
             <RotateCcw size={16} aria-hidden /> {t("Load example", "ផ្ទុកឧទាហរណ៍")}
           </button>
         </div>
@@ -365,7 +441,7 @@ export default function ResumeBuilder() {
           </Step>
 
           <Step n={3} title={t("Profile", "ប្រវត្តិសង្ខេប")} hint={t("Two or three sentences: who you are and what you're good at.", "ពីរ ឬបីប្រយោគ៖ អ្នកជានរណា និងពូកែអ្វី។")}>
-            <TextArea rows={4} style={PROSE} value={data.summary} onChange={(e) => patch({ summary: e.target.value })} />
+            <TextArea rows={4} value={data.summary} onChange={(e) => patch({ summary: e.target.value })} />
           </Step>
 
           <Step n={4} title={t("Work experience", "បទពិសោធន៍ការងារ")} hint={t("Newest first. Leave End empty if you still work there.", "ថ្មីបំផុតមុន។ ទុក «បញ្ចប់» ទទេ ប្រសិនបើអ្នកនៅធ្វើការនៅទីនោះ។")}>
@@ -391,7 +467,7 @@ export default function ResumeBuilder() {
                   </div>
                 </div>
                 <Field label="What you did" labelKm="អ្វីដែលអ្នកបានធ្វើ" hint="one point per line" hintKm="មួយចំណុចក្នុងមួយបន្ទាត់">
-                  <TextArea rows={3} style={PROSE} value={exp.details} onChange={(e) => updateExp(exp.id, { details: e.target.value })} placeholder={t("Main tasks and results", "ភារកិច្ចសំខាន់ៗ និងលទ្ធផល")} />
+                  <TextArea rows={3} value={exp.details} onChange={(e) => updateExp(exp.id, { details: e.target.value })} placeholder={t("Main tasks and results", "ភារកិច្ចសំខាន់ៗ និងលទ្ធផល")} />
                 </Field>
               </div>
             ))}
@@ -420,7 +496,7 @@ export default function ResumeBuilder() {
                   <Field label="End" labelKm="បញ្ចប់"><TextInput value={edu.end} onChange={(e) => updateEdu(edu.id, { end: e.target.value })} /></Field>
                 </div>
                 <Field label="Notes" labelKm="កំណត់ចំណាំ" hint="optional" hintKm="មិនចាំបាច់">
-                  <TextArea rows={2} style={PROSE} value={edu.details} onChange={(e) => updateEdu(edu.id, { details: e.target.value })} placeholder={t("e.g. Graduated with honours", "ឧ. បញ្ចប់ការសិក្សាដោយកិត្តិយស")} />
+                  <TextArea rows={2} value={edu.details} onChange={(e) => updateEdu(edu.id, { details: e.target.value })} placeholder={t("e.g. Graduated with honours", "ឧ. បញ្ចប់ការសិក្សាដោយកិត្តិយស")} />
                 </Field>
               </div>
             ))}
@@ -431,19 +507,19 @@ export default function ResumeBuilder() {
 
           <Step n={6} title={t("Skills and more", "ជំនាញ និងផ្សេងៗ")}>
             <Field label="Skills" labelKm="ជំនាញ" hint="separate with commas; add a level like 80% or 4/5 for bars" hintKm="បំបែកដោយសញ្ញាក្បៀស; បន្ថែមកម្រិតដូចជា 80% ឬ 4/5 ដើម្បីបង្ហាញរបារ">
-              <TextArea rows={2} style={PROSE} value={data.skills} onChange={(e) => patch({ skills: e.target.value })} placeholder={t("e.g. Excel, Customer service, Accounting", "ឧ. Excel, សេវាអតិថិជន, គណនេយ្យ")} />
+              <TextArea rows={2} value={data.skills} onChange={(e) => patch({ skills: e.target.value })} placeholder={t("e.g. Excel, Customer service, Accounting", "ឧ. Excel, សេវាអតិថិជន, គណនេយ្យ")} />
             </Field>
             <Field label="Languages" labelKm="ភាសា" hint="one per line" hintKm="មួយក្នុងមួយបន្ទាត់">
-              <TextArea rows={2} style={PROSE} value={data.languages} onChange={(e) => patch({ languages: e.target.value })} placeholder={t("e.g. Khmer — Native, or English 80%", "ឧ. ខ្មែរ — ភាសាកំណើត ឬ អង់គ្លេស 80%")} />
+              <TextArea rows={2} value={data.languages} onChange={(e) => patch({ languages: e.target.value })} placeholder={t("e.g. Khmer — Native, or English 80%", "ឧ. ខ្មែរ — ភាសាកំណើត ឬ អង់គ្លេស 80%")} />
             </Field>
             <Field label="Certificates" labelKm="វិញ្ញាបនបត្រ" hint="one per line" hintKm="មួយក្នុងមួយបន្ទាត់">
-              <TextArea rows={2} style={PROSE} value={data.certificates} onChange={(e) => patch({ certificates: e.target.value })} />
+              <TextArea rows={2} value={data.certificates} onChange={(e) => patch({ certificates: e.target.value })} />
             </Field>
             <Field label="Interests" labelKm="ចំណូលចិត្ត" hint="separate with commas" hintKm="បំបែកដោយសញ្ញាក្បៀស">
               <TextInput value={data.interests} onChange={(e) => patch({ interests: e.target.value })} placeholder={t("e.g. Reading, Football, Travel", "ឧ. អានសៀវភៅ, បាល់ទាត់, ធ្វើដំណើរ")} />
             </Field>
             <Field label="References" labelKm="អ្នកធានា">
-              <TextArea rows={2} style={PROSE} value={data.references} onChange={(e) => patch({ references: e.target.value })} placeholder={t("e.g. Available on request", "ឧ. អាចផ្តល់ជូនតាមការស្នើសុំ")} />
+              <TextArea rows={2} value={data.references} onChange={(e) => patch({ references: e.target.value })} placeholder={t("e.g. Available on request", "ឧ. អាចផ្តល់ជូនតាមការស្នើសុំ")} />
             </Field>
           </Step>
         </div>

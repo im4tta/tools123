@@ -134,7 +134,20 @@
   transition: background 0.15s, color 0.15s;
 }
 .app-tab:active { background: var(--ground-raised); }
+.app-tab { position: relative; }
 .app-tab[aria-current="page"] { background: var(--ground-raised); color: var(--ink); }
+/* The brand's latch yellow marks the current tab. */
+.app-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0.2rem;
+  left: 50%;
+  width: 1rem;
+  height: 3px;
+  margin-left: -0.5rem;
+  border-radius: 999px;
+  background: var(--latch);
+}
 @media (max-width: 639.98px) {
   body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
   body:has(.composer-home), body:has(.composer-launcher) { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)); }
@@ -150,6 +163,12 @@
     margin: 0;
   }
   html[data-typing] .composer-home { bottom: calc(var(--kb, 0px) + 0.5rem); }
+  /* Scrolling down tucks the floating composer away (MobileBottomNav); scrolling up brings it back. Opacity and
+     visibility only, no transform, so iOS never hit-tests it at a stale place. */
+  .composer-home { transition: opacity 0.18s, visibility 0.18s; }
+  html[data-composer-tucked]:not([data-typing]) .composer-home { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* The launcher sits inside the fixed bar, so it leaves entirely and the bar shrinks to just the tabs. */
+  html[data-composer-tucked]:not([data-typing]) .composer-launcher { display: none; }
   /* With the bottom bar on screen the floating scroll buttons covered output panels and copy
      buttons (audit U6); phones scroll natively, so they are hidden here. */
   .floating-corner-button { display: none; }

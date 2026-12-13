@@ -104,7 +104,7 @@ export default function VectorDrawableToSvg() {
       title="VectorDrawable → SVG"
       description="Paste an Android VectorDrawable XML resource and convert it to a plain SVG — handles nested <group> transforms (translate/rotate/scale) and multiple <path> elements. Runs entirely in your browser."
     >
-      <Field label="VectorDrawable XML"><TextArea rows={10} value={xml} onChange={(e) => setXml(e.target.value)} className="font-mono-ui" /></Field>
+      <Field label="VectorDrawable XML"><TextArea mono rows={10} value={xml} onChange={(e) => setXml(e.target.value)} className="font-mono-ui" /></Field>
       {svg && !error && (
         <Field label="Preview">
           <div

@@ -177,7 +177,7 @@ export default function SvgPathInspector() {
       descriptionKm="បិទភ្ជាប់លក្ខណៈ 'd' របស់ SVG path ដើម្បីបំបែកពាក្យបញ្ជានីមួយៗ មើលស្ថិតិ និងបង្ហាញរាង។"
     >
       <Field label="Path d" labelKm="ផ្លូវ d">
-        <TextArea rows={3} value={d} onChange={(e) => setD(e.target.value)} placeholder='M10 80 C 40 10, 65 10, 95 80' />
+        <TextArea mono rows={3} value={d} onChange={(e) => setD(e.target.value)} placeholder='M10 80 C 40 10, 65 10, 95 80' />
       </Field>
 
       <div className="flex flex-wrap gap-3">

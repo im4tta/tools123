@@ -43,7 +43,7 @@ export default function LatexRenderer() {
       description="Type LaTeX math and see it typeset live using KaTeX — no server round-trip, useful for previewing formulas before dropping them into a paper, README, or note."
     >
       <Field label="LaTeX" hint="Standard LaTeX math syntax">
-        <TextArea rows={4} value={tex} onChange={(e) => setTex(e.target.value)} className="font-mono-ui" placeholder="e = mc^2" />
+        <TextArea mono rows={4} value={tex} onChange={(e) => setTex(e.target.value)} className="font-mono-ui" placeholder="e = mc^2" />
       </Field>
       <Field label="Display mode">
         <Select value={display} onChange={(e) => setDisplay(e.target.value as "inline" | "block")}>

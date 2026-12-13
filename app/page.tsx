@@ -8,7 +8,7 @@ import { AppTopNav } from "@/components/AppTopNav";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Composer } from "@/components/Composer";
 import { ToolGrid } from "@/components/ToolGrid";
-import { DiscoverySection } from "@/components/DiscoverySection";
+import { DiscoverySection, NewTools, TodayStrip } from "@/components/DiscoverySection";
 import { preferredScrollBehavior } from "@/lib/use-reduced-motion";
 import { parseIntent } from "@/lib/intent-parser";
 import { searchTools, type SearchDoc } from "@/lib/smart-search";
@@ -17,6 +17,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { TOOLS, CATEGORY_META, Category } from "@/lib/tools";
 import { LangText } from "@/components/LangText";
 import { toolHref } from "@/lib/toolRoutes";
+import { toKhmerToolTitle } from "@/lib/tool-title-km";
 import { useLocalStorage, STORAGE_KEYS } from "@/lib/storage";
 import { SHELVES, exploreHref } from "@/lib/shelves";
 import { TELEGRAM_BOT_URL, TELEGRAM_CHANNEL_URL } from "@/lib/site";
@@ -150,8 +151,16 @@ function addedThisWeek() {
   return { date: `${ymd(mon)} – ${ymd(sun)}`, tools };
 }
 
+/** The newest tools by `addedOn`, for when nothing was added this week. */
+const parseAdded = (s: string) => new Date(s.includes("T") ? s : s + "T00:00:00+07:00").getTime();
+const LATEST_TOOLS = TOOLS.filter((t): t is typeof t & { addedOn: string } => typeof t.addedOn === "string")
+  .sort((a, b) => parseAdded(b.addedOn) - parseAdded(a.addedOn))
+  .slice(0, 5);
+
 /** How many registry tools sit on each shelf (computed once from the registry). */
 const SHELF_COUNTS = new Map(SHELVES.map((shelf) => [shelf.id, TOOLS.filter((tool) => shelf.categories.includes(tool.category)).length]));
+/** The example tools named on each shelf tile. */
+const SHELF_EXAMPLES = new Map(SHELVES.map((shelf) => [shelf.id, shelf.examples.map((id) => TOOLS.find((tool) => tool.id === id)).filter((tool): tool is (typeof TOOLS)[number] => Boolean(tool))]));
 
 /** Search reads the hand-written descriptions and category names too, so "make my photo smaller" finds the optimizer. */
 const SEARCH_OPTIONS = {
@@ -350,6 +359,17 @@ export default function Home() {
               </p>
             )}
 
+            {!searching && (
+              <>
+                <TodayStrip />
+                {thisWeek.tools.length > 0 ? (
+                  <NewTools tools={thisWeek.tools.slice(0, 5)} title={{ en: "New this week", km: "ថ្មីសប្តាហ៍នេះ" }} allHref="#this-week-title" />
+                ) : (
+                  <NewTools tools={LATEST_TOOLS} title={{ en: "Recently added", km: "ទើបបន្ថែមថ្មីៗ" }} allHref="/changelog" />
+                )}
+              </>
+            )}
+
             {smartSuggestions.length > 0 && (
               <div className="mt-5">
                 <h2 className="desk-section-title mb-2">{t("Best matches", "ត្រូវគ្នាបំផុត")}</h2>
@@ -404,6 +424,9 @@ export default function Home() {
                     <span className="shelf-dot" aria-hidden />
                     <span className="shelf-tile-name">{t(shelf.label, shelf.khmer)}</span>
                     <span className="shelf-tile-count">{t(`${count} tools`, `ឧបករណ៍ ${toKh(count)} មុខ`)}</span>
+                    <span className="shelf-tile-examples">
+                      {(SHELF_EXAMPLES.get(shelf.id) ?? []).map((tool) => t(tool.title, tool.khmerTitle ?? toKhmerToolTitle(tool.title))).join(" · ")}
+                    </span>
                   </Link>
                 );
               })}

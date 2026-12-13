@@ -16,16 +16,18 @@ export type Shelf = {
   categories: Category[];
   /** CSS colour used for the shelf's tint (a theme variable, so it follows light/dark). */
   tint: string;
+  /** Three well-known tools named on the shelf's Home tile, so people see what is inside before opening it. */
+  examples: string[];
 };
 
 export const SHELVES: Shelf[] = [
-  { id: "khmer", label: "Khmer & Text", khmer: "ភាសាខ្មែរ និងអត្ថបទ", categories: ["khmer", "text"], tint: "var(--shelf-khmer)" },
-  { id: "documents", label: "Documents & Office", khmer: "ការិយាល័យ", categories: ["office"], tint: "var(--shelf-documents)" },
-  { id: "media", label: "Images, Media & Design", khmer: "រូបភាព សំឡេង វីដេអូ និងរចនា", categories: ["images", "design", "audio", "video"], tint: "var(--shelf-media)" },
-  { id: "numbers", label: "Numbers, Time & Science", khmer: "គណិតវិទ្យា ពេលវេលា និងវិទ្យាសាស្ត្រ", categories: ["math", "time", "science"], tint: "var(--shelf-numbers)" },
-  { id: "code", label: "Code, Network & Security", khmer: "អភិវឌ្ឍន៍ បណ្តាញ និងសុវត្ថិភាព", categories: ["dev", "network", "security"], tint: "var(--shelf-code)" },
-  { id: "cambodia", label: "Places, Knowledge & Family", khmer: "ភូមិសាស្ត្រ ចំណេះដឹង និងគ្រួសារ", categories: ["geo", "knowledge", "family"], tint: "var(--shelf-cambodia)" },
-  { id: "play", label: "Fun & Games", khmer: "កំសាន្ត", categories: ["fun", "meta"], tint: "var(--shelf-play)" },
+  { id: "khmer", label: "Khmer & Text", khmer: "ភាសាខ្មែរ និងអត្ថបទ", categories: ["khmer", "text"], tint: "var(--shelf-khmer)", examples: ["digit-converter", "romanization", "khmer-word-counter"] },
+  { id: "documents", label: "Documents & Office", khmer: "ការិយាល័យ", categories: ["office"], tint: "var(--shelf-documents)", examples: ["pdf-merge", "resume-builder", "qr-generator"] },
+  { id: "media", label: "Images, Media & Design", khmer: "រូបភាព សំឡេង វីដេអូ និងរចនា", categories: ["images", "design", "audio", "video"], tint: "var(--shelf-media)", examples: ["background-remover", "image-optimizer", "video-trimmer"] },
+  { id: "numbers", label: "Numbers, Time & Science", khmer: "គណិតវិទ្យា ពេលវេលា និងវិទ្យាសាស្ត្រ", categories: ["math", "time", "science"], tint: "var(--shelf-numbers)", examples: ["percentage-calculator", "age-calculator", "loan-calculator"] },
+  { id: "code", label: "Code, Network & Security", khmer: "អភិវឌ្ឍន៍ បណ្តាញ និងសុវត្ថិភាព", categories: ["dev", "network", "security"], tint: "var(--shelf-code)", examples: ["json-formatter", "hash", "whats-my-ip"] },
+  { id: "cambodia", label: "Places, Knowledge & Family", khmer: "ភូមិសាស្ត្រ ចំណេះដឹង និងគ្រួសារ", categories: ["geo", "knowledge", "family"], tint: "var(--shelf-cambodia)", examples: ["province-lookup", "postal-code-finder", "pregnancy-due-date"] },
+  { id: "play", label: "Fun & Games", khmer: "កំសាន្ត", categories: ["fun", "meta"], tint: "var(--shelf-play)", examples: ["meme-generator", "decision-wheel", "word-cloud"] },
 ];
 
 const SHELF_BY_CATEGORY = new Map<Category, Shelf>(SHELVES.flatMap((shelf) => shelf.categories.map((cat) => [cat, shelf] as const)));

@@ -144,7 +144,7 @@ export default function LinearRegression() {
     >
       <Row>
         <Field label={t("Data (CSV or x,y per line)", "ទិន្នន័យ (CSV ឬ x,y ក្នុងមួយបន្ទាត់)")}>
-          <TextArea rows={7} value={data} onChange={(e) => setData(e.target.value)} />
+          <TextArea mono rows={7} value={data} onChange={(e) => setData(e.target.value)} />
         </Field>
         <Field label={t("Predict y for x", "ព្យាករណ៍ y សម្រាប់ x")}>
           <TextInput inputMode="decimal" value={predictX} onChange={(e) => setPredictX(e.target.value)} className="font-mono-ui" />
