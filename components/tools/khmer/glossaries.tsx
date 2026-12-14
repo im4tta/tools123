@@ -449,33 +449,37 @@ function TermSheet({ group, onOpen, onBack }: { group: HubGroup; onOpen: (g: Hub
             {group.entries.map((e, i) => {
               const s = sourceOf(e);
               return (
-                <li key={`${e.source}:${e.id}`} className="rounded-2xl border border-[var(--ground-line)] border-l-[5px] bg-[var(--ground-raised)] p-5" style={{ borderLeftColor: s.color }}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[var(--ink-dim)]">
-                    <span>
-                      <strong className="text-[var(--ink)]">{s.publisher}</strong> · {s.edition}
-                      {e.no ? ` · No. ${e.no}` : ""}
-                    </span>
-                    {s.unverified && <span className="text-xs text-[var(--ink-faint)]">{t("origin not confirmed", "ប្រភពដើមមិនទាន់បញ្ជាក់")}</span>}
+                <li key={`${e.source}:${e.id}`} className="rounded-xl border border-[var(--ground-line)] bg-[var(--ground)] px-5 pb-3 pt-4">
+                  {/* Laid out like a printed dictionary entry: where it comes from, the Khmer headword, then the definition. */}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-dim)]">
+                    <Dot color={s.color} />
+                    <span className="font-semibold text-[var(--ink)]">{s.publisher}</span>
+                    <span>{s.edition}{e.no ? ` · No. ${e.no}` : ""}</span>
+                    {s.unverified && (
+                      <span className="rounded border border-dashed border-[var(--ground-line-strong)] px-1.5 py-px text-[11px] text-[var(--ink-dim)]">
+                        {t("origin not confirmed", "ប្រភពដើមមិនទាន់បញ្ជាក់")}
+                      </span>
+                    )}
                   </div>
-                  <p lang="km" className="font-khmer mt-2 text-2xl leading-snug text-[var(--ink)]">{e.km}</p>
-                  {e.term !== group.title && <p className="mt-1 text-sm text-[var(--ink-faint)]">{e.term}</p>}
+                  <p lang="km" className="font-khmer mt-3 text-[1.65rem] leading-snug text-[var(--ink)]">{e.km}</p>
+                  {e.term !== group.title && <p className="text-sm italic text-[var(--ink-dim)]">{e.term}</p>}
                   {e.defKm || e.defEn ? (
-                    <div className="mt-2 space-y-1.5">
+                    <div className="mt-2.5 space-y-1.5">
                       {e.defKm && <p lang="km" className="font-khmer text-[15px] leading-[1.9] text-[var(--ink-dim)]">{e.defKm}</p>}
                       {e.defEn && <p className="text-[15px] leading-relaxed text-[var(--ink-dim)]">{e.defEn}</p>}
                     </div>
                   ) : (
-                    <p className="mt-1 text-sm italic text-[var(--ink-faint)]">{t("No definition in this source.", "គ្មាននិយមន័យក្នុងប្រភពនេះទេ។")}</p>
+                    <p className="mt-2 text-sm text-[var(--ink-faint)]">{t("No definition in this source.", "គ្មាននិយមន័យក្នុងប្រភពនេះទេ។")}</p>
                   )}
-                  <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-                    <button type="button" onClick={() => void copyText(e.km)} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ground-line)] px-3 py-1 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)]">
-                      <Copy size={12} aria-hidden /> {t("Copy Khmer", "ចម្លងខ្មែរ")}
+                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--ground-line)] pt-2 text-[13px] print:hidden">
+                    <button type="button" onClick={() => void copyText(e.km)} className="inline-flex min-h-9 items-center gap-1.5 text-[var(--ink-dim)] hover:text-[var(--ink)]">
+                      <Copy size={13} aria-hidden /> {t("Copy Khmer", "ចម្លងខ្មែរ")}
                     </button>
-                    <button type="button" onClick={() => setCiteFor(i)} aria-pressed={citeFor === i} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${citeFor === i ? "border-[var(--ink)] text-[var(--ink)]" : "border-[var(--ground-line)] text-[var(--ink-dim)] hover:text-[var(--ink)]"}`}>
+                    <button type="button" onClick={() => setCiteFor(i)} aria-pressed={citeFor === i} className={`inline-flex min-h-9 items-center gap-1.5 ${citeFor === i ? "font-semibold text-[var(--ink)] underline underline-offset-4" : "text-[var(--ink-dim)] hover:text-[var(--ink)]"}`}>
                       {t("Cite this source", "ដកស្រង់ប្រភពនេះ")}
                     </button>
-                    <a href={toolHref(s.toolId)} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ground-line)] px-3 py-1 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)]">
-                      <ExternalLink size={12} aria-hidden /> {t("Open full glossary", "បើកវចនានុក្រមពេញ")}
+                    <a href={toolHref(s.toolId)} className="inline-flex min-h-9 items-center gap-1.5 text-[var(--ink-dim)] hover:text-[var(--ink)] sm:ml-auto">
+                      {t("Open full glossary", "បើកវចនានុក្រមពេញ")} <ExternalLink size={12} aria-hidden />
                     </a>
                   </div>
                 </li>
