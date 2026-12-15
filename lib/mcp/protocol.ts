@@ -2,7 +2,7 @@
 // dispatcher shared by the Streamable HTTP endpoint (app/api/mcp/route.ts). Transport-free and alias-free, so
 // tests/mcp-protocol.test.mjs can load it with plain Node. Spec: https://modelcontextprotocol.io/specification
 
-export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
+export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
 export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 
 export type JsonSchema = Record<string, unknown>;
