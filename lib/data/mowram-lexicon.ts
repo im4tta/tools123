@@ -3,7 +3,8 @@
 // Text is reproduced as supplied (spelling slips included). Only change: a long trailing Khmer
 // parenthetical explanation (25+ characters) is moved from the Khmer term into defKm.
 // Spelling review: no. 409 "Bore" was supplied as "ង" (first letters lost); restored to "ខួង" (to drill),
-// the spelling the lexicon itself uses in nos. 412 and 414 ("រណ្តៅខួង").
+// the spelling the lexicon itself uses in nos. 412 and 414 ("រណ្តៅខួង"). Nos. 410, 411 and 413 had "ខ្នង" (back)
+// for "ខួង" (drill); corrected the same way (សសរគ្រឹះខួង, អណ្តូងខួង, ជម្រៅរណ្តៅខួង).
 
 export interface MowramTerm { no: number; en: string; km: string; defKm?: string }
 
@@ -420,10 +421,10 @@ export const MOWRAM_TERMS: MowramTerm[] = [
   {"no": 407, "en": "BOD (biological oxygen demand)", "km": "តម្រូវការអុកស៊ីហ្សែនសម្រាប់ជីវសាស្ត្រ"},
   {"no": 408, "en": "Border irrigation", "km": "ការស្រោចស្រពដោយជម្រាលនិងភ្លឺអម"},
   {"no": 409, "en": "Bore", "km": "ខួង"},
-  {"no": 410, "en": "Bored pile", "km": "សសរគ្រឹះខ្នង"},
-  {"no": 411, "en": "Bored well/drilled well", "km": "អណ្តូងខ្នង"},
+  {"no": 410, "en": "Bored pile", "km": "សសរគ្រឹះខួង"},
+  {"no": 411, "en": "Bored well/drilled well", "km": "អណ្តូងខួង"},
   {"no": 412, "en": "Borehole", "km": "រណ្តៅខួង"},
-  {"no": 413, "en": "Borehole depth", "km": "ជម្រៅរណ្តៅខ្នង"},
+  {"no": 413, "en": "Borehole depth", "km": "ជម្រៅរណ្តៅខួង"},
   {"no": 414, "en": "Borehole investigation", "km": "ការអង្កេតរណ្តៅខួង", "defKm": "ដំណើរការនៃការខួង និងការប្រមូលព័ត៌មានទិន្នន័យពីរណ្តៅខួង"},
   {"no": 415, "en": "Borrow pit", "km": "រណ្ដៅយកវត្ថុធាតុដើម", "defKm": "មានដូចជា៖ ដី ខ្សាច់ ក្រួសឬថ្មជាដើម"},
   {"no": 416, "en": "Bottom", "km": "បាត ឬចំណុចទាបបំផុត"},
