@@ -2,7 +2,7 @@
 // batch) and gets a plain JSON reply, so no session or event stream is kept. Connect a client to `${BASE_URL}/api/mcp`.
 // Spec: https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http
 // The tools are read-only and stateless (lib/mcp/tools.ts); nothing a client sends is stored.
-import { handlePayload, SUPPORTED_PROTOCOL_VERSIONS, type ServerOptions } from "@/lib/mcp/protocol";
+import { handlePayload, type ServerOptions } from "@/lib/mcp/protocol";
 import { MCP_SERVER_INFO, MCP_TOOLS } from "@/lib/mcp/tools";
 import { toolUrl } from "@/lib/site";
 
@@ -28,10 +28,8 @@ function json(body: unknown, status = 200): Response {
 const rpcError = (status: number, code: number, message: string) => json({ jsonrpc: "2.0", id: null, error: { code, message } }, status);
 
 export async function POST(request: Request) {
-  const version = request.headers.get("mcp-protocol-version");
-  if (version && !(SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(version)) {
-    return rpcError(400, -32600, `Unsupported MCP-Protocol-Version: ${version}. Supported: ${SUPPORTED_PROTOCOL_VERSIONS.join(", ")}`);
-  }
+  // The MCP-Protocol-Version header is not checked: the version is negotiated in `initialize`, and this stateless
+  // server answers every version the same way, so refusing a newer client's header would only lock it out.
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return rpcError(413, -32600, "Request too large");
   const text = await request.text();
