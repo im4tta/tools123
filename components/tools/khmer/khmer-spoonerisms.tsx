@@ -76,7 +76,8 @@ export default function KhmerSpoonerisms() {
   const quizDone = !!quiz && qi >= quiz.length;
 
   // ---- poster ----
-  const [posterIds, setPosterIds] = useToolState<number[]>("khmer-spoonerisms:poster", DEFAULT_POSTER);
+  // v2: the word list was replaced and ids 7+ now name different entries, so an older saved selection is not reused.
+  const [posterIds, setPosterIds] = useToolState<number[]>("khmer-spoonerisms:poster-v2", DEFAULT_POSTER);
   const [posterNote, setPosterNote] = useState("");
   const [busy, setBusy] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);

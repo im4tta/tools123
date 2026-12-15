@@ -18,7 +18,7 @@ function check(name, fn) {
 const KHMER = /[ក-៿]/;
 const cats = new Set(SPOONERISM_CATEGORIES.map((c) => c.id));
 
-check("102 entries imported", () => assert.equal(SPOONERISMS.length, 102));
+check("115 entries imported", () => assert.equal(SPOONERISMS.length, 115));
 check("ids unique", () => assert.equal(new Set(SPOONERISMS.map((w) => w.id)).size, SPOONERISMS.length));
 check("headwords unique", () => assert.equal(new Set(SPOONERISMS.map((w) => w.word)).size, SPOONERISMS.length));
 check("every field is non-empty Khmer with no stray whitespace", () => {
@@ -39,12 +39,12 @@ check("exactly the six image entries are flagged, all in the image category", ()
 check("spoonerism differs from its meaning", () => { for (const w of SPOONERISMS) assert.notEqual(w.spoonerism, w.meaning, `${w.id}`); });
 
 check("filter: all, category, query across fields", () => {
-  assert.equal(filterSpoonerisms(SPOONERISMS, "all", "").length, 102);
+  assert.equal(filterSpoonerisms(SPOONERISMS, "all", "").length, 115);
   assert.equal(filterSpoonerisms(SPOONERISMS, "image", "").length, 6);
   assert.deepEqual(filterSpoonerisms(SPOONERISMS, "all", "ក្រមាច់ពេញសុំ").map((w) => w.id), [1]);
   assert.deepEqual(filterSpoonerisms(SPOONERISMS, "all", "ក្រមុំពេញសាច់").map((w) => w.id), [1]);
   assert.equal(filterSpoonerisms(SPOONERISMS, "love", "ក្រមុំ").length, 0);
-  assert.equal(filterSpoonerisms(SPOONERISMS, "all", "   ").length, 102);
+  assert.equal(filterSpoonerisms(SPOONERISMS, "all", "   ").length, 115);
   assert.equal(filterSpoonerisms([], "all", "x").length, 0);
 });
 check("format", () => assert.equal(formatSpoonerism(SPOONERISMS[0]), "ក្រមុំក្រមាច់ = ក្រមាច់ពេញសុំ = ក្រមុំពេញសាច់"));
