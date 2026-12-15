@@ -4,7 +4,8 @@
 // parenthetical explanation (25+ characters) is moved from the Khmer term into defKm.
 // Spelling review: no. 409 "Bore" was supplied as "ង" (first letters lost); restored to "ខួង" (to drill),
 // the spelling the lexicon itself uses in nos. 412 and 414 ("រណ្តៅខួង"). Nos. 410, 411 and 413 had "ខ្នង" (back)
-// for "ខួង" (drill); corrected the same way (សសរគ្រឹះខួង, អណ្តូងខួង, ជម្រៅរណ្តៅខួង).
+// for "ខួង" (drill); corrected the same way (សសរគ្រឹះខួង, អណ្តូងខួង, ជម្រៅរណ្តៅខួង), as were nos. 259 "Auger"
+// (ឧបករណ៍ខួង), 370 "Bearing capacity of bored pile" (…សរសរគ្រឹះខួង) and 3209 "Tube well" (អណ្តូងខួង, as no. 1022).
 
 export interface MowramTerm { no: number; en: string; km: string; defKm?: string }
 
@@ -270,7 +271,7 @@ export const MOWRAM_TERMS: MowramTerm[] = [
   {"no": 256, "en": "Atmospheric radiation", "km": "ការភាយកម្ដៅទៅក្នុងបរិយាកាស"},
   {"no": 257, "en": "Atmospheric vapor", "km": "ចំហាយទឹកក្នុងបរិយាកាស"},
   {"no": 258, "en": "Atmospheric water", "km": "ទឹកក្នុងបរិយាកាស"},
-  {"no": 259, "en": "Auger", "km": "ឧបករណ៍ខ្នង"},
+  {"no": 259, "en": "Auger", "km": "ឧបករណ៍ខួង"},
   {"no": 260, "en": "Auto level instrument", "km": "ឧបករណ៍វាស់កម្រិតកម្ពស់ស្វ័យប្រវត្តិ"},
   {"no": 261, "en": "Automatic", "km": "ស្វ័យប្រវត្តិ"},
   {"no": 262, "en": "Automatic agrometeorological station", "km": "ស្ថានីយឧតុនិយម-កសិកម្មស្វ័យប្រវត្តិ"},
@@ -381,7 +382,7 @@ export const MOWRAM_TERMS: MowramTerm[] = [
   {"no": 367, "en": "Bearing capacity factor", "km": "មេគុណសមត្ថភាពទ្រទ្រង់"},
   {"no": 368, "en": "Bearing capacity of soil", "km": "សមត្ថភាពទ្រទ្រង់របស់ដី"},
   {"no": 369, "en": "Bearing capacity of pile", "km": "សមត្ថភាពទ្រទ្រង់របស់សរសរគ្រឹះ"},
-  {"no": 370, "en": "Bearing capacity of bored pile", "km": "សមត្ថភាពទ្រទ្រង់របស់សរសរគ្រឹះខ្នង"},
+  {"no": 370, "en": "Bearing capacity of bored pile", "km": "សមត្ថភាពទ្រទ្រង់របស់សរសរគ្រឹះខួង"},
   {"no": 371, "en": "Bed/Bottom (River/canal)", "km": "បាត ឬចំណុចទាបបំផុត (ឧទា. បាតទន្លេ ឬបាតប្រឡាយ)"},
   {"no": 372, "en": "Bed/Bottom of canal", "km": "បាតប្រឡាយ"},
   {"no": 373, "en": "Bottom level", "km": "កម្រិតកម្ពស់បាត"},
@@ -3220,7 +3221,7 @@ export const MOWRAM_TERMS: MowramTerm[] = [
   {"no": 3206, "en": "Trough", "km": "ជ្រលងសម្ពាធទាប"},
   {"no": 3207, "en": "Tsunami", "km": "ស៊ូណាមី", "defKm": "ជាសេរីនៃរលកមហាសមុទ្រដែលមានឥទ្ធិពលបំផ្លាញខ្លាំងបណ្តាលមកពីការរញ្ជួយដីនៅបាតសមុទ្រ"},
   {"no": 3208, "en": "Tsunami warning", "km": "ការប្រកាសអាសន្នអំពីស៊ូណាមី"},
-  {"no": 3209, "en": "Tube well", "km": "អណ្តូងខ្នង"},
+  {"no": 3209, "en": "Tube well", "km": "អណ្តូងខួង"},
   {"no": 3210, "en": "Tunnel", "km": "ផ្លូវក្រោមដី ឬរូងភ្នំ"},
   {"no": 3211, "en": "Turbidimeter", "km": "រង្វាស់ភាពល្អក់របស់ទឹក"},
   {"no": 3212, "en": "Turbidity", "km": "ភាពល្អក់របស់ទឹក"},
