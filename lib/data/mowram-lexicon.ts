@@ -2,6 +2,8 @@
 // tables supplied by the Tools123 maintainer. Provenance: lib/data/mowram-lexicon-provenance.ts.
 // Text is reproduced as supplied (spelling slips included). Only change: a long trailing Khmer
 // parenthetical explanation (25+ characters) is moved from the Khmer term into defKm.
+// Spelling review: no. 409 "Bore" was supplied as "ង" (first letters lost); restored to "ខួង" (to drill),
+// the spelling the lexicon itself uses in nos. 412 and 414 ("រណ្តៅខួង").
 
 export interface MowramTerm { no: number; en: string; km: string; defKm?: string }
 
@@ -417,7 +419,7 @@ export const MOWRAM_TERMS: MowramTerm[] = [
   {"no": 406, "en": "Blowing sand", "km": "ខ្សាច់ប៉ើង"},
   {"no": 407, "en": "BOD (biological oxygen demand)", "km": "តម្រូវការអុកស៊ីហ្សែនសម្រាប់ជីវសាស្ត្រ"},
   {"no": 408, "en": "Border irrigation", "km": "ការស្រោចស្រពដោយជម្រាលនិងភ្លឺអម"},
-  {"no": 409, "en": "Bore", "km": "ង"},
+  {"no": 409, "en": "Bore", "km": "ខួង"},
   {"no": 410, "en": "Bored pile", "km": "សសរគ្រឹះខ្នង"},
   {"no": 411, "en": "Bored well/drilled well", "km": "អណ្តូងខ្នង"},
   {"no": 412, "en": "Borehole", "km": "រណ្តៅខួង"},
