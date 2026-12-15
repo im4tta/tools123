@@ -54,7 +54,7 @@ export function normalizeFuelPeriod(raw: RawPeriod): FuelPeriod | null {
 /** Fetches recent MEF fuel-price periods, newest first. Throws on failure. */
 export async function fetchMefFuelPeriods(options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<FuelPeriod[]> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(new DOMException("MEF request timed out", "TimeoutError")), options.timeoutMs ?? 12_000);
+  const timeout = globalThis.setTimeout(() => controller.abort(new DOMException("MEF request timed out", "TimeoutError")), options.timeoutMs ?? 12_000);
   const relayAbort = () => controller.abort(options.signal?.reason);
   options.signal?.addEventListener("abort", relayAbort, { once: true });
   if (options.signal?.aborted) relayAbort();
@@ -71,7 +71,7 @@ export async function fetchMefFuelPeriods(options: { signal?: AbortSignal; timeo
     if (!periods.length) throw new Error("MEF fuel response contained no usable periods");
     return periods.sort((a, b) => b.startDate.localeCompare(a.startDate));
   } finally {
-    window.clearTimeout(timeout);
+    globalThis.clearTimeout(timeout);
     options.signal?.removeEventListener("abort", relayAbort);
   }
 }

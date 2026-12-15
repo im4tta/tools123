@@ -1,5 +1,6 @@
 import { BASE_URL, toolUrl } from "@/lib/site";
 import { CATEGORY_META, TOOLS } from "@/lib/tools";
+import { MCP_TOOLS } from "@/lib/mcp/tools";
 
 // The content is derived only from the build-time tool registry, so serve it as
 // a static file from the CDN rather than regenerating it on every request.
@@ -16,28 +17,13 @@ export function GET() {
   lines.push(`Primary site: ${BASE_URL}`);
   lines.push("Languages: English (en), Khmer (km)");
   lines.push("");
-  lines.push(
-    "## MCP server (machine-callable tools)"
-  );
+  lines.push("## MCP server (machine-callable tools)");
   lines.push("");
-  lines.push(
-    "A standalone stdio MCP server (run `npm run mcp`) exposes these deterministic tools:"
-  );
-  lines.push(
-    "- base64 — encode/decode text as Base64 (input: string, operation: encode|decode)"
-  );
-  lines.push(
-    "- hash — md5/sha1/sha256/sha384/sha512 hash of text (input: string, algorithm)"
-  );
-  lines.push("- uuid — generate random UUID v4 (count: number)");
-  lines.push("- url_encode — URL encode/decode (input: string, operation)");
-  lines.push("- json_format — pretty-print/minify JSON (input: string, indent, minify)");
-  lines.push("- case_convert — upper/lower/title/sentence case (input: string, mode)");
-  lines.push("- word_count — count words/characters/lines (input: string)");
-  lines.push("- khmer_digits — Arabic<->Khmer numerals (input: string, to: khmer|arabic)");
-  lines.push("- slugify — URL slug, Khmer-safe (input: string, separator)");
-  lines.push("- riel_usd — KHR<->USD at a supplied rate (amount, rate, direction)");
-  lines.push("- unix_time — timestamp to ISO/unix/relative (value, format)");
+  lines.push(`Model Context Protocol server over Streamable HTTP (stateless, no API key): ${BASE_URL}/api/mcp`);
+  lines.push("For stdio-only clients, `node mcp/server.mjs` in the repository forwards to that endpoint. Tools:");
+  for (const tool of MCP_TOOLS) {
+    lines.push(`- ${tool.name} — ${tool.title}${tool.live ? " (live official data)" : ""}`);
+  }
   lines.push("");
   lines.push("## Tools");
   lines.push("");

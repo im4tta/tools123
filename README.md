@@ -207,19 +207,29 @@ A useful report should include the tool name/URL, language mode, browser/device,
 - Browser APIs for Canvas, Web Crypto, Clipboard, local storage, media, and file handling
 - Web app manifest and service-worker registration for app-like use
 - Per-tool JSON-LD structured data (WebApplication, BreadcrumbList, FAQPage) for search and answer engines
-- A standalone MCP server exposing deterministic tools to AI assistants
+- An MCP server (Streamable HTTP at `/api/mcp`, plus a stdio bridge) exposing browser-free tools to AI assistants
 
 ## MCP server (for AI assistants)
 
-A zero-dependency [Model Context Protocol](https://modelcontextprotocol.io) server is included at `mcp/server.mjs`. It exposes deterministic, browser-free tools — Base64, hashing, UUID, URL encode, JSON format/minify, case conversion, word count, Khmer digit conversion, and slugify — so AI assistants such as Claude Desktop, Cursor, or Copilot can invoke them directly.
+123 Toolbox is a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants (Claude, Cursor, Copilot and other MCP clients) can call its tools directly. It serves browser-free tools built on the same engines as the site: text and developer utilities, Khmer language helpers (numbers in words, solar and lunar dates, time in words, romanization, word segmentation, mojibake repair, technical glossaries), Cambodian money (official MEF exchange rates and fuel prices, riel/USD conversion, cash breakdown, mixed-currency change, tontine schedules, public holidays, KHQR decoding), and calculators (loan, BMI, NPV/IRR, depreciation, sample size, dilution, DNA and more). `find_tools` searches the full catalogue and links to browser tools (PDF, images, audio, OCR) that need files and so are not offered over MCP.
 
-Run it:
+**Remote (Streamable HTTP):** connect your client to
+
+```text
+https://123tool.app/api/mcp
+```
+
+The endpoint is stateless JSON-RPC over POST, needs no API key, and stores nothing a client sends. Live-data tools (`riel_usd` without a rate, `exchange_rates`, `fuel_prices`) fetch the Ministry of Economy and Finance open data and return the source and date with each answer.
+
+**Local command (stdio):** for clients that can only launch a command, `mcp/server.mjs` forwards stdio to the HTTP endpoint (needs a network connection):
 
 ```bash
 npm run mcp
 ```
 
-Register it in your MCP client with the command `node mcp/server.mjs` (no arguments). To add a tool, add an entry to the `TOOLS` array in `mcp/server.mjs` with its name, description, JSON Schema, and a pure handler.
+Register it with the command `node /path/to/mcp/server.mjs`. Set `TOOLBOX_MCP_URL=http://localhost:3000/api/mcp` to use a local `npm run dev` instead of the live site.
+
+To add a tool, add an entry to `MCP_TOOLS` in `lib/mcp/tools.ts` with its name, English and Khmer titles, JSON Schema, a handler that calls a shared engine in `lib/`, the matching site tool id, and credits for any external source or data. The protocol core is `lib/mcp/protocol.ts` (tests in `tests/mcp-protocol.test.mjs`); the HTTP route is `app/api/mcp/route.ts`.
 
 ## Local development
 

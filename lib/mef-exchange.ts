@@ -47,7 +47,7 @@ export function normalizeMefRate(raw: RawRate): MefCurrencyRate | null {
 
 export async function fetchMefExchangeRates(options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<MefCurrencyRate[]> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(new DOMException("MEF request timed out", "TimeoutError")), options.timeoutMs ?? 12_000);
+  const timeout = globalThis.setTimeout(() => controller.abort(new DOMException("MEF request timed out", "TimeoutError")), options.timeoutMs ?? 12_000);
   const relayAbort = () => controller.abort(options.signal?.reason);
   options.signal?.addEventListener("abort", relayAbort, { once: true });
   if (options.signal?.aborted) relayAbort();
@@ -64,7 +64,7 @@ export async function fetchMefExchangeRates(options: { signal?: AbortSignal; tim
     if (!rates.length) throw new Error("MEF response contained no usable rates");
     return rates.sort((a, b) => a.code.localeCompare(b.code));
   } finally {
-    window.clearTimeout(timeout);
+    globalThis.clearTimeout(timeout);
     options.signal?.removeEventListener("abort", relayAbort);
   }
 }
