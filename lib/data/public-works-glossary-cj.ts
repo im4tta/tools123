@@ -8,6 +8,7 @@
 //   - "Debris" and "Edge line" Khmer definitions: U+3002 (ideographic full stop) replaced by the Khmer khan U+17D4.
 //   - Typography: a space before the Khmer full stop (" ។") was removed wherever it occurred.
 //   - Spelling review: គ្របគ្រង -> គ្រប់គ្រង, អនុញ្ញាតិ -> អនុញ្ញាត, ចង្អួរ -> ចង្អូរ (one each) and the English OCR slip "achievebiTd" -> "achieved".
+//   - Spelling review: "Core" Khmer term had ខ្នង (back) for ខួង (drill): សំណាកខ្នង -> សំណាកខួង, matching "ខួងចេញ" in its own definition.
 // Some English/Khmer definitions are cut off with "..." in the supplied files; they are kept as supplied.
 // Two entries share the headword "Degree of saturation (DOS)" with different meanings; both are kept.
 // Source named by the Tools123 maintainer: the MPWT Glossary (see lib/data/public-works-provenance.ts for the
@@ -133,7 +134,7 @@ export const PUBLIC_WORKS_CJ_TERMS: PublicWorksTerm[] = [
   { en: "Cordon", km: "ខ្សែផ្លូវ ច្រកផ្លូវ ឬតំបន់ សិក្សា", defEn: "1. The boundary of the area being studied in a cordon count\n2. Imaginary line drawn around a given study area at which traffic counts and interviews may be taken.", defKm: "១. ព្រំដែននៃតំបន់ដែលកំពុងសិក្សាដោយការរាប់ចរាចរណ៍។\n២. បន្ទាត់ព្រាងដែលគូសជុំវិញតំបន់សិក្សាដែលផ្តល់ចំនួនចរាចរណ៍និងការសម្ភាសន៍អាចត្រូវបានធ្វើឡើង។" },
   { en: "Cordon count", km: "ការរាប់តាមច្រក ឬខ្សែផ្លូវ", defEn: "A count of all traffic entering or leaving an area by all routes.", defKm: "ការរាប់នៃចរាចរណ៍ទាំងអស់ដែលចូល ឬចាកចេញពីតំបន់មួយតាមច្រកផ្លូវទាំងអស់។" },
   { en: "Cordon survey", km: "ការស្ទង់មតិតាមខ្សែផ្លូវ ឬតំបន់", defEn: "Survey of traffic crossing a cordon line, which is designed to obtain trip data on vehicles and/or persons travelling into, out of, or through a study area.", defKm: "ការស្ទង់មតិនៃចរាចរណ៍ឆ្លងកាត់ខ្សែផ្លូវ ដែលត្រូវបានឌីហ្សាញឡើងដើម្បីទទួលបានទិន្នន័យនៃការធ្វើដំណើរពីយានយន្ត និង/ឬអ្នកដែលធ្វើដំណើរចូល ចេញ ឬឆ្លងកាត់តំបន់សិក្សា។" },
-  { en: "Core", km: "សំណាកខ្នង", defEn: "A cylindrical sample drilled out of soil, concrete, rock or a pavement for testing purposes.", defKm: "សំណាករាងស៊ីឡាំងដែលខួងចេញពីដី បេតុង ថ្ម ឬកម្រាលផ្លូវសម្រាប់គោលបំណងធ្វើពិសោធន៍។" },
+  { en: "Core", km: "សំណាកខួង", defEn: "A cylindrical sample drilled out of soil, concrete, rock or a pavement for testing purposes.", defKm: "សំណាករាងស៊ីឡាំងដែលខួងចេញពីដី បេតុង ថ្ម ឬកម្រាលផ្លូវសម្រាប់គោលបំណងធ្វើពិសោធន៍។" },
   { en: "Core zone(road)", km: "តំបន់ស្នូល (ផ្លូវ)", defEn: "The central zone of an embankment", defKm: "តំបន់កណ្តាលនៃទួលដីផ្លូវ" },
   { en: "Corner cube reflector", km: "គូបចំណាំងកាច់ជ្រុង", defEn: "A delineator consisting of retroreflective elements, usually acrylic, in which the retroreflection is achieved by three planes mutually at right angles, and used on pavements, guide posts and other roadside objects.", defKm: "ឧបករណ៍បង្ហាញទិស ដែលមានធាតុចំណាំងផ្លាត ជាធម្មតាធ្វើពីអាគ្រីលីក ដែលក្នុងនោះចំណាំងផ្លាត ផ្លាតក្នុងមុំបីទិសរកគ្នាទៅវិញទៅមក ហើយប្រើនៅលើកម្រាលផ្លូវ បង្គោលនាំផ្លូវ និងវត្ថុនៅតាមដងផ្លូវផ្សេងទៀត។" },
   { en: "Corner kerb radius", km: "កាំនៃខឿនផ្លូវកាច់ជ្រុង", defEn: "The radius of the corner kerb between adjacent entry and exit roadways.", defKm: "កាំនៃខឿនផ្លូវកាច់ជ្រុង រវាងផ្លូវចូល និងផ្លូវចេញ ដែលនៅជាប់គ្នាជាមួយកាច់ជ្រុង។" },
