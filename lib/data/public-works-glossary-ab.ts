@@ -6,6 +6,8 @@
 // that had no definition in the supplied table are kept term-only. Nothing was added or reworded.
 // Typography: a space before the Khmer full stop (" ។") was removed wherever it occurred.
 // Spelling review: one doubled "ារ" in a Khmer definition was removed (ការពារារមិនឱ្យ -> ការពារមិនឱ្យ).
+// Spelling review: the headword "Bore" had ឌ for ខ (រន្ធឌួង -> រន្ធខួង, "drilled hole"), matching "ការខួង" in its own definition;
+// its Khmer definition had "ខ្នង" (back) for "ខួង" (drill) (រន្ធដែលខ្នងទៅក្នុងដី -> រន្ធដែលខួងទៅក្នុងដី).
 
 export interface PublicWorksTerm {
   en: string;
@@ -149,7 +151,7 @@ export const PUBLIC_WORKS_AB_TERMS: PublicWorksTerm[] = [
   { en: "Bleeding", km: "ឡើងកៅស៊ូ", defEn: "1. A surface defect in which an excess of binder completely covers the aggregate.\n2. The escape of water from freshly placed concrete to the surface or the escape of mortar through small gaps in the containing formwork.", defKm: "១. កំហូចផ្ទៃ ដែលនៅក្នុងនោះ សារធាតុបញ្ជាប់លើសកម្រិត គ្របដណ្តប់គ្រាប់ថ្មទាំងស្រុង។\n2. ការបាត់បង់សំណើមទឹកពីផ្ទៃបេតុងដែលទើបនឹងចាក់ ឬការបាត់បង់បាយអតាមរយៈចន្លោះតូចៗនៅក្នុងទម្រង់ពុម្ព។" },
   { en: "Blinding", km: "ការបាចបញ្ជាន់ស ប", defEn: "The process by which a thin layer of suitable material is spread on the surface of a layer to absorb excess binder, to assist in remedying a slippery or loose condition, or to fill excess surface voids.", defKm: "ដំណើរការដែលស្រទាប់ស្តើងនៃសម្ភារៈសមស្របត្រូវបានក្រាល លើផ្ទៃនៃស្រទាប់មួយដើម្បីស្រូបយកសារធាតុបញ្ជាប់លើសកម្រិត និងដើម្បីជួយដោះស្រាយស្ថានភាពរអិលឬរលុង ឬបំពេញ ចន្លោះប្រហោងដែលលើសនៅលើផ្ទៃ។" },
   { en: "Bond, interface", km: "ប្រទាក់ភ្ជាប់រវាងស្រទាប់" },
-  { en: "Bore (bore hole, drill hole)", km: "រន្ធឌួង", defEn: "A hole produced in the ground by drilling or driving for geotechnical investigation or to give access to underground water supplies.", defKm: "រន្ធដែលខ្នងទៅក្នុងដីដោយការខួង ឬការបុកបញ្ចូលសម្រាប់ការ អង្កេតភូគព្ភសាស្ត្រ ឬដើម្បីអាចទៅដល់ការផ្គត់ផ្គង់ទឹកក្រោមដី។" },
+  { en: "Bore (bore hole, drill hole)", km: "រន្ធខួង", defEn: "A hole produced in the ground by drilling or driving for geotechnical investigation or to give access to underground water supplies.", defKm: "រន្ធដែលខួងទៅក្នុងដីដោយការខួង ឬការបុកបញ្ចូលសម្រាប់ការ អង្កេតភូគព្ភសាស្ត្រ ឬដើម្បីអាចទៅដល់ការផ្គត់ផ្គង់ទឹកក្រោមដី។" },
   { en: "Bore log", km: "កំណត់ហេតុ ឬសៀវភៅកត់ត្រាខួង", defEn: "A record of the events and features of the formations penetrated during boring.", defKm: "កំណត់ត្រានៃហេតុការណ៍ និងលក្ខណៈសម្គាល់នៃទម្រង់ សណ្ឋានលិបចុះក្នុងអំលុងពេលខួង។" },
   { en: "Borrow", km: "ដីកំណាយ", defEn: "Fill obtained by excavating at some point other than cuttings required for construction of the road.", defKm: "ដីបំពេញដែលទទួលបានដោយការជីកនៅចំណុចមួយចំនួន ក្រៅពីការកាត់កំណាយដែលត្រូវការសម្រាប់ការសាងសង់ផ្លូវ។" },
   { en: "Borrow pit", km: "រណ្តៅកំណាយ", defEn: "An excavation located outside the formation limits used to obtain fill.", defKm: "ការជីកកាយ ដែលទីតាំងស្ថិតនៅក្រៅដែនកំណត់នៃតួសណ្ឋាន គោល ដើម្បីទទួលបានដីបំពេញ។" },
