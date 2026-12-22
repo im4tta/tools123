@@ -178,7 +178,8 @@ export default function AcknowledgementPage() {
         <h2 className="font-display text-lg font-medium text-[var(--ink)]">Climate Change Lexicon</h2>
         <div className="mt-4 rounded-lg border border-[var(--gold)]/30 bg-[var(--gold)]/5 px-4 py-4 text-sm leading-relaxed text-[var(--ink-dim)]">
           <p>
-            Terms and Khmer definitions come from the {CLIMATE_LEXICON_PROVENANCE.originalProject}, by the {CLIMATE_LEXICON_PROVENANCE.creator}.
+            Terms and Khmer definitions come from the
+            <a href={CLIMATE_LEXICON_PROVENANCE.sources[0]} target="_blank" rel="noopener noreferrer" className="mx-1 text-[var(--gold-text)] hover:text-[var(--gold-dim)]">{CLIMATE_LEXICON_PROVENANCE.originalProject}</a>, by the {CLIMATE_LEXICON_PROVENANCE.creator}.
             Its foreword says it was compiled from the IPCC glossary.
           </p>
           <p className="mt-2 text-xs text-[var(--ink-faint)]">The book is marked “all rights reserved”; permission to reproduce it is not yet confirmed (Provenance Pending).</p>

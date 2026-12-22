@@ -50,6 +50,7 @@ const TABS = ALL_TABS.filter((tab) => COUNT(tab.id) > 0);
 
 export default function ClimateChangeLexicon() {
   const { text: t } = useLanguage();
+  const [websiteUrl] = CLIMATE_LEXICON_PROVENANCE.sources;
 
   return (
     <ToolShell
@@ -81,9 +82,13 @@ export default function ClimateChangeLexicon() {
         </p>
         <p>
           {t(
-            `Added so far: ${DEFINED} defined terms from the Khmer–English section (pages 11–140)${INDEX_ONLY > 0 ? ` and ${INDEX_ONLY} more terms from the English–Khmer index` : ""}, and ${ABBR} abbreviations. Reproduced as supplied. Not endorsed by the Ministry, NCSD or the National Council of Khmer Language.`,
-            `បានបញ្ចូលរួច៖ ពាក្យមាននិយមន័យចំនួន ${DEFINED} ពីផ្នែកខ្មែរ-អង់គ្លេស (ទំព័រ ១១–១៤០)${INDEX_ONLY > 0 ? ` និងពាក្យចំនួន ${INDEX_ONLY} ទៀតពីបញ្ជីពាក្យអង់គ្លេស-ខ្មែរ` : ""} និងអក្សរកាត់ចំនួន ${ABBR}។ ចម្លងតាមដែលបានផ្តល់។ មិនមែនជាការគាំទ្រពីក្រសួង ក្រុមប្រឹក្សាជាតិអភិវឌ្ឍន៍ដោយចីរភាព ឬក្រុមប្រឹក្សាជាតិភាសាខ្មែរទេ។`,
+            `Added so far: ${DEFINED} defined terms from the Khmer–English section (pages 11–140)${INDEX_ONLY > 0 ? ` and ${INDEX_ONLY} more terms from the English–Khmer index` : ""}, and ${ABBR} abbreviations. Reproduced as supplied, with misread words and a few missing passages corrected from the website edition. Not endorsed by the Ministry, NCSD or the National Council of Khmer Language.`,
+            `បានបញ្ចូលរួច៖ ពាក្យមាននិយមន័យចំនួន ${DEFINED} ពីផ្នែកខ្មែរ-អង់គ្លេស (ទំព័រ ១១–១៤០)${INDEX_ONLY > 0 ? ` និងពាក្យចំនួន ${INDEX_ONLY} ទៀតពីបញ្ជីពាក្យអង់គ្លេស-ខ្មែរ` : ""} និងអក្សរកាត់ចំនួន ${ABBR}។ ចម្លងតាមដែលបានផ្តល់ ដោយបានកែពាក្យដែលអានខុស និងបំពេញផ្នែកខ្លះដែលបាត់ តាមកំណែលើគេហទំព័រ។ មិនមែនជាការគាំទ្រពីក្រសួង ក្រុមប្រឹក្សាជាតិអភិវឌ្ឍន៍ដោយចីរភាព ឬក្រុមប្រឹក្សាជាតិភាសាខ្មែរទេ។`,
           )}
+        </p>
+        <p>
+          {t("Website edition: ", "កំណែលើគេហទំព័រ៖ ")}
+          <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--gold-text)] hover:text-[var(--gold-dim)]">lexicon-ncsd.moe.gov.kh</a>
         </p>
         {CLIMATE_LEXICON_PROVENANCE.license === undefined && (
           <p>{t("The book is marked “all rights reserved”; permission to reproduce it here is not yet confirmed (Provenance Pending).", "សៀវភៅនេះមានសម្គាល់ «រក្សាសិទ្ធិ» ការអនុញ្ញាតឱ្យចម្លងនៅទីនេះមិនទាន់បានបញ្ជាក់ (Provenance Pending)។")}</p>
