@@ -20,5 +20,11 @@ check("definitions added from the website edition", () => {
   assert.ok(find("CO₂e — ").def && find("REDD+ — ").def);
   assert.match(find("Extratropical cyclone").def, /សិសិររដូវ។$/);
 });
+check("known misreadings stay corrected", () => {
+  for (const bad of ["អាអរ៉ូសូល", "ឥន្ទនៈ", "កាបូនិច", "ព្រិល", "អ្វីដ្រូ", "បង្កាំង", "អាំងហ្វា", "ស្មើរ"]) {
+    assert.deepEqual(TERMS.filter((t) => `${t.km} ${t.def}`.includes(bad)).map((t) => t.en), [], bad);
+  }
+});
+check("AMO cool phase does not overlap its warm phase (IPCC AR5 glossary)", () => assert.match(find("Atlantic Multi-decadal").def, /១៩០៥-១៩២៥/));
 
 console.log(`${passed} checks passed`);
