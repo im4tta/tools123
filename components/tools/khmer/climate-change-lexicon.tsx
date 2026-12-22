@@ -50,7 +50,7 @@ const TABS = ALL_TABS.filter((tab) => COUNT(tab.id) > 0);
 
 export default function ClimateChangeLexicon() {
   const { text: t } = useLanguage();
-  const [websiteUrl] = CLIMATE_LEXICON_PROVENANCE.sources;
+  const [websiteUrl, ipccGlossaryUrl] = CLIMATE_LEXICON_PROVENANCE.sources;
 
   return (
     <ToolShell
@@ -89,6 +89,9 @@ export default function ClimateChangeLexicon() {
         <p>
           {t("Website edition: ", "កំណែលើគេហទំព័រ៖ ")}
           <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--gold-text)] hover:text-[var(--gold-dim)]">lexicon-ncsd.moe.gov.kh</a>
+          {t(". One date range (Atlantic Multi-decadal Oscillation) is corrected from the ", "។ ចន្លោះឆ្នាំមួយកន្លែង (Atlantic Multi-decadal Oscillation) ត្រូវបានកែតាម")}
+          <a href={ipccGlossaryUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--gold-text)] hover:text-[var(--gold-dim)]">{t("IPCC glossary (AR5, 2013)", "សទ្ទានុក្រម IPCC (AR5 ឆ្នាំ២០១៣)")}</a>
+          {t(".", "។")}
         </p>
         {CLIMATE_LEXICON_PROVENANCE.license === undefined && (
           <p>{t("The book is marked “all rights reserved”; permission to reproduce it here is not yet confirmed (Provenance Pending).", "សៀវភៅនេះមានសម្គាល់ «រក្សាសិទ្ធិ» ការអនុញ្ញាតឱ្យចម្លងនៅទីនេះមិនទាន់បានបញ្ជាក់ (Provenance Pending)។")}</p>
